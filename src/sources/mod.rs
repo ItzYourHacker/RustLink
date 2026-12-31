@@ -52,6 +52,7 @@ pub mod youtube;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use std::time::Duration;
 
 use base64::Engine;
 use base64::alphabet::STANDARD;
@@ -667,6 +668,8 @@ impl Sources {
     }
 }
 
+const SETUP_RETRIES: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
+
 async fn load(app: &App) -> Registry {
     let enabled: Vec<String> = app
         .setting("sources")
@@ -680,7 +683,15 @@ async fn load(app: &App) -> Registry {
         .into_iter()
         .filter_map(|name| build(&name, app).map(|source| (name, source)))
         .map(|(name, source)| async move {
-            let ready = source.setup(app).await;
+            let mut ready = source.setup(app).await;
+            for pause in SETUP_RETRIES {
+                if ready {
+                    break;
+                }
+                log!("warn", "Sources", "{name} did not start. Trying again...");
+                tokio::time::sleep(pause).await;
+                ready = source.setup(app).await;
+            }
             (name, source, ready)
         })
         .collect();

@@ -8,6 +8,7 @@ mod config;
 mod connection;
 mod dash;
 mod dates;
+mod dns;
 mod hls;
 mod icy;
 mod js;

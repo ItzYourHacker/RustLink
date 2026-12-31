@@ -18,6 +18,7 @@ use tokio_tungstenite::tungstenite::{Message, Utf8Bytes};
 use super::dave::{self, Dave, SILENCE, Say};
 use super::packet::{Cipher, ssrc_of};
 use crate::audio::resource::Resource;
+use crate::dns;
 use crate::js;
 use crate::player::{Player, Timer, after, every, within};
 
@@ -1071,7 +1072,12 @@ async fn run_gateway(
         tokio::time::sleep(wait).await;
         let mut request = url.as_str().into_client_request().map_err(|reason| reason.to_string())?;
         request.headers_mut().insert("User-Agent", HeaderValue::from_static(AGENT));
-        tokio_tungstenite::connect_async_with_config(request, None, true).await.map_err(|reason| reason.to_string())
+        let host = request.uri().host().ok_or("The voice address has no host.")?.to_owned();
+        let usual = if request.uri().scheme_str() == Some("ws") { 80 } else { 443 };
+        let port = request.uri().port_u16().unwrap_or(usual);
+        let stream = dns::connect(&host, port).await.map_err(|reason| reason.to_string())?;
+        stream.set_nodelay(true).map_err(|reason| reason.to_string())?;
+        tokio_tungstenite::client_async_tls(request, stream).await.map_err(|reason| reason.to_string())
     };
     let mut socket = match attempt.await {
         Ok((socket, _)) => socket,

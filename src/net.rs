@@ -18,6 +18,7 @@ use tokio::io::AsyncReadExt;
 use url::Url;
 use webpki_roots::TLS_SERVER_ROOTS;
 
+use crate::dns::Names;
 use crate::js;
 use crate::json_error;
 use crate::log;
@@ -353,7 +354,8 @@ impl Net {
             .pool_max_idle_per_host(32)
             .tcp_nodelay(true)
             .http2_adaptive_window(true)
-            .local_address(key.local);
+            .local_address(key.local)
+            .dns_resolver(Arc::new(Names));
         builder = builder.http1_title_case_headers();
         if key.http1 {
             builder = builder.http1_only();
@@ -378,7 +380,8 @@ impl Net {
     }
 
     pub fn plain_clients(&self) -> Result<(Client, Client), String> {
-        let following = Client::builder().no_proxy().build().map_err(|error| error.to_string())?;
+        let following =
+            Client::builder().no_proxy().dns_resolver(Arc::new(Names)).build().map_err(|error| error.to_string())?;
         let direct = ClientKey { http1: false, old_tls: false, proxy: None, local: None };
         Ok((following, self.client(direct)?))
     }
