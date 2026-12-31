@@ -78,7 +78,7 @@ struct Header {
     itag: u64,
     xtags: String,
     sequence: u64,
-    start: u64,
+    start: Option<u64>,
     duration: u64,
     timescale: u64,
     first: bool,
@@ -86,7 +86,7 @@ struct Header {
 
 impl Header {
     fn read(data: Bytes) -> (u8, Self) {
-        let (mut id, mut header, mut ticks) = (0, Self::default(), 0);
+        let (mut id, mut header, mut ticks, mut start_ticks) = (0, Self::default(), 0, 0);
         for (field, value) in Fields(data) {
             match field {
                 1 => id = value.number() as u8,
@@ -94,7 +94,7 @@ impl Header {
                 5 => header.xtags = value.text(),
                 8 => header.first = value.number() > 0,
                 9 => header.sequence = value.number(),
-                11 => header.start = value.number(),
+                11 => header.start = Some(value.number()),
                 12 => header.duration = value.number(),
                 13 => {
                     let format = FormatId::read(value.bytes());
@@ -104,6 +104,7 @@ impl Header {
                 15 => {
                     for (field, value) in Fields(value.bytes()) {
                         match field {
+                            1 => start_ticks = value.number(),
                             2 => ticks = value.number(),
                             3 => header.timescale = value.number(),
                             _ => {}
@@ -116,6 +117,9 @@ impl Header {
         if header.duration == 0 && header.timescale > 0 {
             header.duration = (ticks * 1000).div_ceil(header.timescale);
         }
+        if header.start.unwrap_or_default() == 0 && header.timescale > 0 {
+            header.start = Some(start_ticks * 1000 / header.timescale);
+        }
         (id, header)
     }
 }
@@ -124,6 +128,7 @@ struct Segment {
     header: Header,
     number: u64,
     bytes: usize,
+    sent: usize,
     known: bool,
 }
 
@@ -182,6 +187,24 @@ impl Session {
     }
 }
 
+#[cfg(test)]
+impl Session {
+    fn testing(format: FormatId) -> Self {
+        Self {
+            url: String::new(),
+            config: Vec::new(),
+            token: Vec::new(),
+            client: (0, String::new()),
+            visitor: String::new(),
+            agent: String::new(),
+            access: None,
+            format,
+            language: String::new(),
+            webm: true,
+        }
+    }
+}
+
 fn set_query(url: &mut url::Url, values: &[(&str, &str)]) {
     let is_set = |name: &str| values.iter().any(|(set, _)| *set == name);
     let kept: Vec<(String, String)> = url.query_pairs().into_owned().filter(|(name, _)| !is_set(name)).collect();
@@ -213,9 +236,10 @@ struct Sabr {
     track: TrackInfo,
     session: Session,
     ready: Option<oneshot::Sender<()>>,
-    start: f64,
     requests: u32,
-    downloaded: f64,
+    reached: f64,
+    located: bool,
+    partial: (u64, usize),
     bandwidth: f64,
     cookie: Bytes,
     backoff: Duration,
@@ -237,6 +261,38 @@ struct Sabr {
 }
 
 impl Sabr {
+    fn new(app: &App, track: &TrackInfo, session: Session, ready: Option<oneshot::Sender<()>>, start: f64) -> Self {
+        Self {
+            app: app.handle(),
+            net: Arc::clone(&app.net),
+            track: track.clone(),
+            session,
+            ready,
+            requests: 0,
+            reached: start,
+            located: false,
+            partial: (0, 0),
+            bandwidth: USUAL_BANDWIDTH,
+            cookie: Bytes::new(),
+            backoff: Duration::ZERO,
+            contexts: BTreeMap::new(),
+            formats: Vec::new(),
+            segments: HashMap::new(),
+            received: HashSet::new(),
+            sequence: 0,
+            last: None,
+            news: Vec::new(),
+            ranges: None,
+            progress: 0,
+            limited: 0,
+            idle: 0,
+            recoveries: 0,
+            recovery: None,
+            failure: None,
+            finished: false,
+        }
+    }
+
     fn format_id(&self) -> FormatId {
         if !self.session.format.xtags.is_empty() {
             return self.session.format.clone();
@@ -249,12 +305,11 @@ impl Sabr {
 
     fn body(&mut self) -> Bytes {
         let format = self.format_id();
-        let cursor = (self.downloaded + self.start).floor();
         let state = Writer::default()
             .number(16, RESOLUTION)
             .number(21, RESOLUTION)
             .number(23, self.bandwidth.max(LEAST_BANDWIDTH) as u64)
-            .number(28, cursor as u64)
+            .number(28, self.reached as u64)
             .number(34, 1)
             .float(35, 1.0)
             .number(40, 1)
@@ -269,10 +324,11 @@ impl Sabr {
             let duration: u64 = ranges.iter().map(|header| header.duration).sum();
             let timescale = if first.timescale > 0 { first.timescale } else { 1000 };
             let ticks = duration * timescale / 1000;
-            let time = Writer::default().number(1, first.start).number(2, ticks).number(3, timescale);
+            let start = first.start.unwrap_or_default();
+            let time = Writer::default().number(1, start).number(2, ticks).number(3, timescale);
             let range = Writer::default()
                 .message(1, format.write())
-                .number(2, first.start)
+                .number(2, start)
                 .number(3, duration)
                 .number(4, first.sequence)
                 .number(5, last.sequence)
@@ -433,25 +489,30 @@ impl Sabr {
         };
         self.sequence = self.sequence.max(number);
         let known = self.received.contains(&number);
-        if !known && header.itag == self.session.format.itag && header.xtags == self.session.format.xtags {
-            self.news.push(header.clone());
-        }
         let shown = if known { "Duplicate media header" } else { "MediaHeader" };
         log!("debug", "SABR", "{shown}: id={id} itag={} seq={number} dur={}ms", header.itag, header.duration);
-        self.segments.insert(id, Segment { header, number, bytes: 0, known });
+        let sent = if self.partial.0 == number { self.partial.1 } else { 0 };
+        self.segments.insert(id, Segment { header, number, bytes: 0, sent, known });
     }
 
     fn on_segment(&mut self, segment: Segment) {
         if segment.known {
             return;
         }
-        if segment.header.duration > 0 {
-            self.downloaded += segment.header.duration as f64;
-            if segment.bytes > 0 {
-                self.progress += 1;
-                self.limited = 0;
-                self.recoveries = 0;
-                self.recovery = self.recovery.filter(|recovery| *recovery != Recovery::Protection);
+        self.partial = (0, 0);
+        let header = segment.header;
+        if header.duration > 0 && segment.bytes > 0 {
+            self.progress += 1;
+            self.limited = 0;
+            self.recoveries = 0;
+            self.recovery = self.recovery.filter(|recovery| *recovery != Recovery::Protection);
+            if !header.first {
+                let start = header.start.map_or(self.reached, |start| start as f64);
+                self.reached = self.reached.max(start + header.duration as f64);
+            }
+            let format = &self.session.format;
+            if header.itag == format.itag && header.xtags == format.xtags {
+                self.news.push(header);
             }
         }
         self.received.insert(segment.number);
@@ -481,13 +542,22 @@ impl Sabr {
                     Part::Whole(kind, data) => self.on_part(kind, data),
                     Part::Media(id, data) => {
                         let Some(segment) = self.segments.get_mut(&id) else { continue };
+                        let repeated = segment.sent.saturating_sub(segment.bytes).min(data.len());
                         segment.bytes += data.len();
-                        if segment.known {
+                        if segment.known || repeated == data.len() {
                             continue;
                         }
-                        if let Some(ready) = self.ready.take() {
-                            let _ = ready.send(());
+                        self.partial = (segment.number, segment.bytes);
+                        if !segment.header.first {
+                            if let Some(start) = segment.header.start.filter(|_| !self.located) {
+                                output.starts_at(start as f64);
+                            }
+                            self.located = true;
+                            if let Some(ready) = self.ready.take() {
+                                let _ = ready.send(());
+                            }
                         }
+                        let data = data.slice(repeated..);
                         let asked = Instant::now();
                         if !output.give(data).await {
                             return Ok(false);
@@ -600,35 +670,9 @@ pub async fn open(app: &App, track: &TrackInfo, data: &Value, start: f64) -> Res
     let kind = if session.webm { "webm/opus" } else { "m4a" };
     let (sender, ready) = oneshot::channel();
     let (failed, failure) = oneshot::channel();
-    let sabr = Sabr {
-        app: app.handle(),
-        net: Arc::clone(&app.net),
-        track: track.clone(),
-        session,
-        ready: Some(sender),
-        start,
-        requests: 0,
-        downloaded: 0.0,
-        bandwidth: USUAL_BANDWIDTH,
-        cookie: Bytes::new(),
-        backoff: Duration::ZERO,
-        contexts: BTreeMap::new(),
-        formats: Vec::new(),
-        segments: HashMap::new(),
-        received: HashSet::new(),
-        sequence: 0,
-        last: None,
-        news: Vec::new(),
-        ranges: None,
-        progress: 0,
-        limited: 0,
-        idle: 0,
-        recoveries: 0,
-        recovery: None,
-        failure: None,
-        finished: false,
-    };
+    let sabr = Sabr::new(app, track, session, Some(sender), start);
     let feed = streams::produce(|output| async move {
+        output.starts_at(start);
         let result = sabr.run(output).await;
         let _ = failed.send(result.clone());
         result
@@ -638,4 +682,35 @@ pub async fn open(app: &App, track: &TrackInfo, data: &Value, start: f64) -> Res
         return Err(reason.unwrap_or_else(|| String::from("SABR stream ended before data")));
     }
     Ok(AudioStream::new(feed, Some(kind.to_owned())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing;
+
+    fn header(id: u64, sequence: u64, start: u64) -> Bytes {
+        let format = Writer::default().number(1, 251);
+        let header = Writer::default().number(1, id).message(13, format).number(9, sequence);
+        header.number(11, start).number(12, 10_000).finish()
+    }
+
+    #[test]
+    fn asks_for_what_follows_the_audio_it_got() {
+        let app = testing::app();
+        let format = FormatId { itag: 251, ..FormatId::default() };
+        let mut sabr = Sabr::new(&app, &TrackInfo::default(), Session::testing(format), None, 60_000.0);
+        sabr.on_part(parts::HEADER, header(1, 6, 50_000));
+        assert!((sabr.reached, sabr.news.len()) == (60_000.0, 0));
+        for (id, sequence, start, reached) in [(1, 6, 50_000, 60_000.0), (2, 7, 60_000, 70_000.0)] {
+            sabr.on_part(parts::HEADER, header(id, sequence, start));
+            if let Some(segment) = sabr.segments.get_mut(&(id as u8)) {
+                segment.bytes = 1;
+            }
+            sabr.on_part(parts::MEDIA_END, Bytes::from(vec![id as u8]));
+            assert!(sabr.reached == reached);
+        }
+        let numbers: Vec<u64> = sabr.news.iter().map(|header| header.sequence).collect();
+        assert_eq!(numbers, [6, 7]);
+    }
 }

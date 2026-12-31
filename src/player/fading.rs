@@ -241,10 +241,16 @@ impl State {
 
     pub(super) fn schedule_end(&mut self, start: f64) {
         self.end_timer = None;
-        let Some(total) = self.track.as_ref().map(super::Track::length).filter(|total| *total > 0.0) else { return };
+        let Some(track) = &self.track else { return };
+        let total = track.length();
+        let has_end = track.end().is_some_and(|end| end > 0.0) || track.info.is_stream;
         let rate = self.rate();
         let remaining = (total - start).max(0.0) / if rate > 0.0 { rate } else { 1.0 };
         let section = Section::read(&self.fading, "trackEnd");
+        let has_fade = section.as_ref().is_some_and(|section| section.duration > 0.0);
+        if total <= 0.0 || !(has_fade || has_end) {
+            return;
+        }
         let fade = section.as_ref().map_or(0.0, |section| section.duration.min(remaining));
         if section.as_ref().is_some_and(|section| matches!(section.kind, Kind::Tape | Kind::Scratch)) {
             self.snapshot_position();

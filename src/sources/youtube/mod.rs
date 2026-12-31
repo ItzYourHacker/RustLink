@@ -396,8 +396,19 @@ impl YouTube {
         if client.embedded {
             call = call.header("Referer", "https://www.youtube.com");
         }
+        let unsigned = call.clone();
+        let rejected = headers.iter().find_map(|(_, value)| value.strip_prefix("Bearer ")).map(str::to_owned);
         call.headers.extend(headers);
-        let reply = app.net.request(&call).await?;
+        let mut reply = app.net.request(&call).await?;
+        if reply.status == 401
+            && let Some(rejected) = rejected
+        {
+            self.oauth.reject(app, &rejected).await;
+            if let Some(token) = self.oauth.access_token(app).await {
+                let call = unsigned.header("Authorization", format!("Bearer {token}"));
+                reply = app.net.request(&call).await?;
+            }
+        }
         if reply.status != 200 {
             log!("error", &format!("youtube-{}", client.name), "Failed to get player data. Status: {}", reply.status);
         }

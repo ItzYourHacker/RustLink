@@ -4,8 +4,11 @@ mod deezer;
 mod genius;
 mod letrasmus;
 mod lrclib;
+mod lrcred;
 mod monochrome;
 mod musixmatch;
+mod ttml;
+mod unison;
 mod yandexmusic;
 mod youtube;
 
@@ -117,8 +120,10 @@ fn build(name: &str, app: &App) -> Option<(&'static str, Box<dyn Provider>)> {
         "genius" => ("genius", Box::new(genius::Genius)),
         "letrasmus" => ("letrasmus", Box::new(letrasmus::LetrasMus)),
         "lrclib" => ("lrclib", Box::new(lrclib::Lrclib)),
+        "lrcRed" => ("lrcRed", Box::new(lrcred::LrcRed)),
         "monochrome" => ("monochrome", Box::new(monochrome::Monochrome::new(app.setting("sources.monochrome")))),
         "musixmatch" => ("musixmatch", Box::new(musixmatch::Musixmatch::new(app.setting("lyrics.musixmatch")))),
+        "unison" => ("unison", Box::new(unison::Unison)),
         "yandexmusic" => ("yandexmusic", Box::new(yandexmusic::YandexMusic::default())),
         "youtube" => ("youtube", Box::new(youtube::YouTube)),
         _ => return None,

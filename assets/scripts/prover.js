@@ -51,11 +51,12 @@ globalThis.prover = (() => {
       }
       const snapshot = await started.promise
       if (!snapshot) throw new Error('Asynchronous snapshot function not found')
-      return await reply(snapshot)
+      const response = await reply(snapshot)
+      if (typeof output[0] !== 'function') throw new Error('PMD:Undefined')
+      return response
     },
     async trust(token) {
       const [getMinter] = output
-      if (!getMinter) throw new Error('PMD:Undefined')
       mint = await getMinter(new Uint8Array(Buffer.from(token, 'base64')))
       if (typeof mint !== 'function') throw new Error('APF:Failed')
     },

@@ -48,9 +48,45 @@ impl State {
         self.last_data_at > 0 && now - self.last_data_at >= limit
     }
 
+    pub(super) fn resume_dropped(&mut self, position: f64) -> bool {
+        let Some(track) = self.track.as_ref().map(|track| track.info.clone()) else { return false };
+        let ends_here = position >= track.length - self.end_margin();
+        if !track.is_seekable || track.is_stream || ends_here || self.recoveries >= MOST_RECOVERIES {
+            return false;
+        }
+        self.recoveries += 1;
+        log!(
+            "warn",
+            "Player",
+            "The stream for guild {} dropped at {}/{}ms. Resuming... (attempt {}/{MOST_RECOVERIES})",
+            self.guild,
+            js::number_to_string(position),
+            js::number_to_string(track.length),
+            self.recoveries
+        );
+        self.app.forget_track(&track);
+        self.rebase(position);
+        self.start_recovery(position, position);
+        true
+    }
+
+    fn end_margin(&self) -> f64 {
+        if self.rate() < 1.0 { 5000.0 } else { 2000.0 }
+    }
+
+    fn start_recovery(&mut self, position: f64, from: f64) {
+        self.recovering = true;
+        self.recovery_position = position;
+        if let Some(player) = self.me.upgrade() {
+            tokio::spawn(player.recover(from));
+        }
+    }
+
     fn judge_stuck(&mut self, position: f64, threshold: f64) -> Stuck {
         let guild = self.guild.clone();
-        if self.audio().is_some_and(|audio| audio.is_decoded()) {
+        let info = self.track.as_ref().map(|track| &track.info);
+        let ends_early = info.is_some_and(|info| info.length > 0.0 && position < info.length - self.end_margin());
+        if self.audio().is_some_and(|audio| audio.is_decoded() && !(audio.is_broken() && ends_early)) {
             log!(
                 "debug",
                 "Player",
@@ -75,8 +111,7 @@ impl State {
             log!("warn", "Player", "Player for guild {guild} is stuck on a non-seekable track. Stopping track.");
             return Stuck::Failed("Track is not seekable");
         }
-        let margin = if self.rate() < 1.0 { 5000.0 } else { 2000.0 };
-        if track.length > 0.0 && position >= track.length - margin {
+        if track.length > 0.0 && position >= track.length - self.end_margin() {
             log!(
                 "debug",
                 "Player",
@@ -133,11 +168,7 @@ impl State {
             Stuck::Finished => self.end_stream("finished"),
             Stuck::Failed(reason) => self.give_up(reason),
             Stuck::Recover(from) => {
-                self.recovering = true;
-                self.recovery_position = position;
-                if let Some(player) = self.me.upgrade() {
-                    tokio::spawn(player.recover(from));
-                }
+                self.start_recovery(position, from);
                 return None;
             }
         }

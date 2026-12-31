@@ -862,7 +862,8 @@ impl Connection {
             self.starving = None;
             self.send_frame(&frame);
         } else if audio.is_finished() {
-            self.stop("finished");
+            let reason = if audio.is_broken() { "dropped" } else { "finished" };
+            self.stop(reason);
             return None;
         } else {
             self.send_frame(SILENCE);

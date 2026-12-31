@@ -435,9 +435,7 @@ impl YouTube {
         let track = request.track;
         log!("debug", "YouTube", "Loading stream for \"{}\" with protocol {}", track.title, request.protocol);
         let opened = match request.protocol {
-            "sabr" => super::sabr::open(app, track, request.data, request.start)
-                .await
-                .map(|stream| stream.starting_at(request.start)),
+            "sabr" => super::sabr::open(app, track, request.data, request.start).await,
             "hls" => Ok(self.open_playlist(app, request.url).await),
             _ if request.url.is_empty() => Err(String::from("No direct URL")),
             _ => self.open_file(app, &request).await,

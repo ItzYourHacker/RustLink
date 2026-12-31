@@ -306,6 +306,11 @@ impl State {
         }
         match reason {
             "stopped" | "finished" | "loadFailed" if self.track.is_some() => self.on_track_over(reason, packets),
+            "dropped" if self.track.is_some() => {
+                if self.seeking || !self.resume_dropped(self.position_after(packets, self.rate())) {
+                    self.on_track_over("finished", packets);
+                }
+            }
             "paused" | "requested" => self.paused = true,
             "reconnecting" => {
                 log!("info", "Player", "Voice library reports reconnecting for guild {guild}");

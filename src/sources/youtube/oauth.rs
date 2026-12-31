@@ -18,7 +18,6 @@ const RULE: &str = "\x1b[33m====================================================
 const CACHE_KEY: &str = "yt_access_token";
 const SAVED_KEY: &str = "yt_refresh_token";
 const RETRY_AFTER: Duration = Duration::from_secs(60);
-const CACHED_TOKEN_MS: i64 = 3_500_000;
 const EARLY_MS: i64 = 30_000;
 const ATTEMPTS: usize = 3;
 
@@ -204,10 +203,19 @@ impl OAuth {
         if let Some(cached) =
             app.credentials.get(CACHE_KEY).as_ref().and_then(Value::as_str).filter(|token| !token.is_empty())
         {
-            state.access = Some((cached.to_owned(), js::now_ms() + CACHED_TOKEN_MS));
             return Some(cached.to_owned());
         }
         Self::renew(&mut state, app).await
+    }
+
+    pub async fn reject(&self, app: &App, token: &str) {
+        let mut state = self.0.lock().await;
+        if state.access.as_ref().is_some_and(|(known, _)| known == token) {
+            state.access = None;
+        }
+        if app.credentials.get(CACHE_KEY).is_some_and(|cached| cached == token) {
+            app.credentials.remove(CACHE_KEY);
+        }
     }
 
     async fn renew(state: &mut State, app: &App) -> Option<String> {
@@ -250,6 +258,18 @@ mod tests {
         let configured = OAuth::with_tokens(vec![String::from("configured")]);
         configured.restore(&app).await;
         assert_eq!(configured.0.lock().await.refresh_tokens, ["configured", "saved"]);
+    }
+
+    #[tokio::test]
+    async fn a_rejected_access_token_is_not_used_again() {
+        let app = testing::app();
+        app.credentials.set(CACHE_KEY, "old".into(), 60_000);
+        let login = OAuth::with_tokens(vec![String::from("configured")]);
+        assert_eq!(login.access_token(&app).await.as_deref(), Some("old"));
+        login.reject(&app, "another").await;
+        assert_eq!(login.access_token(&app).await.as_deref(), Some("old"));
+        login.reject(&app, "old").await;
+        assert_eq!(app.credentials.get(CACHE_KEY), None);
     }
 
     fn reply(status: u16, body: Value) -> Reply {

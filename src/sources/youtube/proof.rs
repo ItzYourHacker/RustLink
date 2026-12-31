@@ -19,6 +19,7 @@ use crate::log;
 use crate::net::{Call, Payload, parse_json};
 use crate::scripting::{Engine, Failure};
 
+const NO_MINTER: &str = "PMD:Undefined";
 const KEY: &str = "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw";
 const REQUEST_KEY: &str = "O43z0dpjhgX20SCx4KAo";
 const SITE: &str = "https://www.youtube.com";
@@ -142,7 +143,10 @@ impl Session {
         match regex_captures!(r"(?s)ytcfg\.set\((\{.+?\})\);", html) {
             Some((_, text)) => {
                 settings = parse_json(text).ok();
-                let visitor = settings.as_ref().and_then(|settings| filled(js::at(settings, "VISITOR_DATA")));
+                let visitor = settings.as_ref().and_then(|settings| {
+                    let nested = js::at(settings, "INNERTUBE_CONTEXT.client.visitorData");
+                    filled(js::at(settings, "VISITOR_DATA")).or_else(|| filled(nested))
+                });
                 if self.visitor.is_none() {
                     self.visitor = visitor.map(str::to_owned);
                 }
@@ -264,7 +268,15 @@ impl Session {
         let known = self.visitor.as_deref().map(|visitor| shown(visitor, 20));
         let known = known.unwrap_or_else(|| String::from("(none, will extract from homepage)"));
         log!("debug", "PoToken", "VisitorData: {known}...");
-        self.start(app).await?;
+        if let Err(failure) = self.start(app).await {
+            if !failure.message.contains(NO_MINTER) {
+                return Err(failure);
+            }
+            log!("debug", "PoToken", "The guard script gave no minter. Trying once more...");
+            self.reset();
+            self.visitor = visitor.map(str::to_owned);
+            self.start(app).await?;
+        }
         log!("debug", "PoToken", "BotGuard initialization with NativeDOM complete");
         Ok(())
     }

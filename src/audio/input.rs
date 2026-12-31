@@ -1,6 +1,6 @@
 use std::io::{self, Read, Seek, SeekFrom};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 
 use bytes::{Buf, Bytes};
 use futures_util::future::BoxFuture;
@@ -73,6 +73,7 @@ struct Remote {
 pub struct Control {
     cancel: CancellationToken,
     received_at: AtomicI64,
+    broken: AtomicBool,
 }
 
 impl Control {
@@ -86,6 +87,14 @@ impl Control {
 
     pub fn is_stopped(&self) -> bool {
         self.cancel.is_cancelled()
+    }
+
+    pub fn mark_broken(&self) {
+        self.broken.store(true, Ordering::Relaxed);
+    }
+
+    pub fn is_broken(&self) -> bool {
+        self.broken.load(Ordering::Relaxed)
     }
 
     pub fn received_at(&self) -> i64 {
@@ -140,6 +149,14 @@ impl Feed {
     }
 
     pub fn next_chunk(&mut self) -> Option<Chunk> {
+        let chunk = self.receive();
+        if matches!(chunk, Some(Err(_))) {
+            self.control.mark_broken();
+        }
+        chunk
+    }
+
+    fn receive(&mut self) -> Option<Chunk> {
         if self.current.has_remaining() {
             let chunk = std::mem::take(&mut self.current);
             self.position += chunk.len() as u64;
@@ -171,7 +188,7 @@ impl Feed {
         let goes_on = |remote: &Remote| self.position > remote.opened_at && self.position < remote.length;
         if chunk.is_none() && !self.control.is_stopped() && self.remote.as_ref().is_some_and(goes_on) {
             self.receiver = None;
-            return self.next_chunk();
+            return self.receive();
         }
         chunk
     }

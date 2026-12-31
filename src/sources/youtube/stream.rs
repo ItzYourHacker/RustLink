@@ -436,6 +436,7 @@ impl YouTube {
         client: &'static Client,
         track: &TrackInfo,
         want: Want,
+        last_resort: &mut Option<Value>,
     ) -> Result<Value, String> {
         let name = client.key;
         log!("debug", "YouTube", "Attempting to get track URL for {} with client: {name}", track.title);
@@ -506,10 +507,16 @@ impl YouTube {
         }
         let message = format!("URL pre-flight failed. Status: {status}, Error: undefined");
         log!("warn", "YouTube", "Client {name}: {message}");
-        match playlist.filter(|_| status == 403) {
+        match playlist.filter(|_| status == 403 && last_resort.is_none()) {
             Some(playlist) => {
                 log!("warn", "YouTube", "Direct URL 403, attempting HLS fallback for client {name}.");
-                self.playlist_stream(app, client, track, &playlist, (proxy, started), "HLS fallback").await
+                let result =
+                    self.playlist_stream(app, client, track, &playlist, (proxy, started), "HLS fallback").await?;
+                if track.is_stream {
+                    return Ok(result);
+                }
+                *last_resort = Some(result);
+                Err(format!("Direct URL: {message}"))
             }
             None => Err(format!("Direct URL: {message}")),
         }
@@ -537,15 +544,19 @@ impl YouTube {
                 .ok()
                 .and_then(|failing| failing.get(&track.identifier).cloned())
                 .unwrap_or_default();
+            let mut last_resort = None;
             for name in order {
                 let Some(client) = find(&name) else { continue };
                 if failing.contains(client.key) {
                     log!("debug", "YouTube", "Skipping known failing client {name} for track {}", track.identifier);
                     continue;
                 }
-                if let Ok(result) = self.stream_with(app, client, track, want).await {
+                if let Ok(result) = self.stream_with(app, client, track, want, &mut last_resort).await {
                     return Ok(result);
                 }
+            }
+            if let Some(result) = last_resort {
+                return Ok(result);
             }
             if let Some(wanted) = track.audio_track.as_deref().filter(|wanted| !wanted.is_empty()) {
                 log!(

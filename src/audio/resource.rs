@@ -402,6 +402,9 @@ impl Resource {
                 && !worker.input.is_stopped()
             {
                 log!("debug", "StreamProcessor", "Audio stream stopped: {reason}");
+                worker.input.mark_broken();
+                hold(&worker.queue).ended = true;
+                worker.readable.notify_waiters();
             }
         };
         spawn_audio(work)?;
@@ -437,6 +440,10 @@ impl Resource {
     pub fn is_finished(&self) -> bool {
         let queue = hold(&self.0.queue);
         queue.ended && queue.packets.is_empty()
+    }
+
+    pub fn is_broken(&self) -> bool {
+        self.0.input.is_broken()
     }
 
     pub fn is_decoded(&self) -> bool {
@@ -547,10 +554,8 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn a_forgotten_song_stops_reading() -> Result<(), String> {
-        let (output, feed) = pipe(Handle::current());
-        let settings = Settings {
+    fn settings() -> Settings {
+        Settings {
             kind: String::from("audio/mpeg"),
             filters: Value::Null,
             volume: 1.0,
@@ -564,13 +569,43 @@ mod tests {
             crossfade: false,
             player: Weak::new(),
             sound: None,
-        };
-        let song = Resource::new(feed, settings)?;
+        }
+    }
+
+    #[tokio::test]
+    async fn a_forgotten_song_stops_reading() -> Result<(), String> {
+        let (output, feed) = pipe(Handle::current());
+        let song = Resource::new(feed, settings())?;
         let copy = song.clone();
         drop(song);
         assert!(output.give(Bytes::from_static(b"not music")).await);
         drop(copy);
         assert!(is_let_go(&output).await);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn a_dropped_stream_is_told_from_an_ended_one() -> Result<(), String> {
+        let music = include_bytes!("../../tests/seek.flac").as_slice();
+        for drops in [true, false] {
+            let (output, feed) = pipe(Handle::current());
+            let song = Resource::new(feed, Settings { kind: String::from("audio/flac"), ..settings() })?;
+            tokio::spawn(async move {
+                let sent = if drops { music.len() / 2 } else { music.len() };
+                output.give(Bytes::from_static(&music[..sent])).await;
+                if drops {
+                    output.fail(String::from("connection reset")).await;
+                }
+            });
+            let drained = timeout(Duration::from_secs(10), async {
+                while !song.is_finished() {
+                    song.readable().await;
+                    song.read();
+                }
+            });
+            assert!(drained.await.is_ok());
+            assert_eq!(song.is_broken(), drops);
+        }
         Ok(())
     }
 
