@@ -192,9 +192,35 @@ Most sources work without one. These unlock more:
 | Apple Music | `sources.applemusic.mediaApiToken` |
 | Tidal | `sources.tidal.token` |
 | Yandex Music | `sources.yandexmusic.accessToken` |
-| YouTube | `sources.youtube.clients.settings.TV.refreshToken`. Set `sources.youtube.getOAuthToken` to `true` once and follow the log to get one. |
+| YouTube | [Sign in once](#sign-in-to-youtube) |
 
 Use an account you can afford to lose. A service can limit or close an account that is used this way.
+
+### Sign in to YouTube
+
+YouTube blocks many servers until they are signed in. You do this once:
+
+1. Start RustLink with `RUSTLINK_SOURCES_YOUTUBE_GETOAUTHTOKEN=true`. For Docker, add it under `environment` in `compose.yaml`.
+2. The log shows a link and a code. Open the link in any browser, enter the code, and sign in with a spare Google account.
+3. Done. RustLink uses the login right away, saves it, and renews it by itself. No restart, and nothing to copy.
+
+You can leave the setting on: RustLink asks again only if the login stops working.
+
+- The login is saved encrypted in `.cache`, in the folder RustLink runs in. Keep that folder. The Docker example keeps it in a volume.
+- If you change `server.password`, RustLink can't read the saved login any more, and you sign in again.
+- Already have a refresh token? Set `sources.youtube.clients.settings.TV.refreshToken`. It is used instead of a saved one.
+
+### YouTube cipher
+
+Some YouTube links are scrambled, and a cipher service unscrambles them. It works without any setup: RustLink uses the public service in `sources.youtube.cipher.url`.
+
+To depend on nobody else, run your own [yt-cipher](https://github.com/kikkia/yt-cipher) and set its address:
+
+```sh
+RUSTLINK_CIPHER_URL=http://localhost:8001
+```
+
+RustLink then asks yours first and uses the public one as a backup. It sends your service no password, so run it without `API_TOKEN` and where only RustLink can reach it. The cipher and the login are separate, and one doesn't replace the other.
 
 ## Sources
 
@@ -261,7 +287,7 @@ Measured on 2026-12-31 on one machine with 4 cores, two rounds. The music servic
 | `400` on the websocket | The client must send your bot's real user id. Connect after the bot is ready. |
 | `404` on `/v4/trackstream` or `/v4/loadstream` | [Turn the route on](#use-it-in-a-web-app). |
 | `429` | Too many requests from one address. Raise the limits under `rateLimit` and `dosProtection`. |
-| A YouTube song doesn't play | YouTube blocks many server addresses. Add a YouTube login, or play from another source. |
+| A YouTube song doesn't play | YouTube blocks many server addresses. [Sign in to YouTube](#sign-in-to-youtube), or play from another source. |
 | The bot joins but there is no sound | Check the bot's Speak permission, and that the server can send UDP. |
 
 Still stuck? [Open an issue](https://github.com/ItzYourHacker/RustLink/issues) with the log lines around the problem. Remove passwords and tokens first.

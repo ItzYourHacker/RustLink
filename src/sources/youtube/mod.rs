@@ -1141,6 +1141,7 @@ impl Source for YouTube {
             log!("info", "YouTube", "Setting up YouTube source...");
             let ready: Vec<&str> = CLIENTS.iter().map(|client| client.key).collect();
             log!("debug", "YouTube", "Initialized clients: {}", ready.join(", "));
+            self.oauth.restore(app).await;
             tokio::join!(self.refresh_visitor(app), self.load_player_script(app));
             log!("info", "YouTube", "YouTube source setup complete.");
             true

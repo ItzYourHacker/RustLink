@@ -7,6 +7,7 @@ use crate::app::App;
 use crate::js;
 use crate::log;
 use crate::net::{Call, Reply};
+use crate::sources::youtube::YouTube;
 
 pub const TOKEN_URL: &str = "https://www.youtube.com/o/oauth2/token";
 const CLIENT_ID: &str = "861556708454-d6dlm3lh05idd8npek18k6be8ba3oc68.apps.googleusercontent.com";
@@ -15,6 +16,8 @@ const SCOPES: &str = "http://gdata.youtube.com https://www.googleapis.com/auth/y
 const DEVICE_URL: &str = "https://www.youtube.com/o/oauth2/device/code";
 const RULE: &str = "\x1b[33m==================================================================\x1b[0m";
 const CACHE_KEY: &str = "yt_access_token";
+const SAVED_KEY: &str = "yt_refresh_token";
+const RETRY_AFTER: Duration = Duration::from_secs(60);
 const CACHED_TOKEN_MS: i64 = 3_500_000;
 const EARLY_MS: i64 = 30_000;
 const ATTEMPTS: usize = 3;
@@ -94,14 +97,11 @@ async fn poll_for_token(app: &App, device_code: &str, interval: f64) -> Result<S
         "code": device_code,
         "grant_type": "http://oauth.net/grant_type/device/1.0"
     });
+    say(&["Waiting for you to sign in..."]);
     loop {
-        say(&["\x1b[35m>>> AWAITING...\x1b[0m waiting for token :P"]);
         let extra = match app.net.request(&Call::post(TOKEN_URL, body.clone())).await {
             Ok(reply) => match read_poll(&reply)? {
-                Poll::Granted(token) => {
-                    say(&[">>> TOKEN RECEIVED :)"]);
-                    return Ok(token);
-                }
+                Poll::Granted(token) => return Ok(token),
                 Poll::Wait { extra } => extra,
             },
             Err(_) => 0,
@@ -130,37 +130,37 @@ async fn acquire_refresh_token(app: &App) -> Result<String, String> {
         RULE,
     ]);
     let interval = js::at(&reply.body, "interval").as_f64().unwrap_or(5.0);
-    let token = poll_for_token(app, device_code, interval).await?;
-    let example = json!({"sources": {"youtube": {
-        "getOAuthToken": false,
-        "clients": {"settings": {"TV": {"refreshToken": [token]}}}
-    }}});
-    let example = serde_json::to_string_pretty(&example).map_err(|error| error.to_string())?;
-    say(&[
-        RULE,
-        "\x1b[1m\x1b[32mAuthorization granted successfully! :)\x1b[0m",
-        RULE,
-        "\x1b[36mCopy your Refresh Token and paste it in your \x1b[1mconfig.js\x1b[36m:\x1b[0m",
-        &format!("\x1b[1m\x1b[37m{token}\x1b[0m"),
-        RULE,
-        "\x1b[1m\x1b[31mIMPORTANT:\x1b[0m",
-        "\x1b[37mAfter pasting the token, you \x1b[1mMUST\x1b[37m set \x1b[33mgetOAuthToken\x1b[37m to \x1b[31mfalse\x1b[0m",
-        "\x1b[37motherwise the server will keep trying to obtain a new token on every restart.\x1b[0m",
-        "\x1b[33mExample JSON structure for your config.js:\x1b[0m",
-        &format!("\x1b[32m{example}\x1b[0m"),
-        &format!("{RULE}\n"),
-    ]);
-    Ok(token)
+    poll_for_token(app, device_code, interval).await
 }
 
-pub async fn sign_in(app: &App) -> bool {
-    OAuth::new(app.setting("sources.youtube")).validate(app).await;
-    match acquire_refresh_token(app).await {
-        Ok(_) => true,
-        Err(reason) => {
-            log!("error", "OAuth", "YouTube OAuth token acquisition failed: {reason}");
-            false
+async fn keep(app: &App, youtube: &YouTube, token: &str) {
+    app.credentials.remove(CACHE_KEY);
+    app.credentials.set(SAVED_KEY, token.into(), 0);
+    app.credentials.save();
+    youtube.change_settings(Some(token), None).await;
+}
+
+pub async fn sign_in(app: &App) {
+    let Some(youtube) = app.sources.youtube(app).await else {
+        log!("error", "OAuth", "YouTube sign-in needs sources.youtube.enabled.");
+        return;
+    };
+    if youtube.oauth.access_token(app).await.is_some() {
+        log!("info", "OAuth", "Already signed in to YouTube.");
+        return;
+    }
+    let token = loop {
+        match acquire_refresh_token(app).await {
+            Ok(token) => break token,
+            Err(reason) => log!("warn", "OAuth", "YouTube sign-in failed: {reason} Trying again in a minute."),
         }
+        tokio::time::sleep(RETRY_AFTER).await;
+    };
+    keep(app, youtube, &token).await;
+    if app.enabled("cache.diskEnabled") {
+        log!("info", "OAuth", "Signed in to YouTube. The login is saved and used from now on.");
+    } else {
+        log!("warn", "OAuth", "Signed in to YouTube, but cache.diskEnabled is off, so the login ends with this run.");
     }
 }
 
@@ -173,18 +173,13 @@ impl OAuth {
         Self(Mutex::new(State { refresh_tokens, ..State::default() }))
     }
 
-    async fn validate(&self, app: &App) {
-        if Self::renew(&mut *self.0.lock().await, app).await.is_none() {
-            return;
+    pub async fn restore(&self, app: &App) {
+        if self.first_token().is_none()
+            && let Some(saved) = app.credentials.get(SAVED_KEY).as_ref().and_then(Value::as_str)
+        {
+            self.replace(saved).await;
+            log!("info", "OAuth", "Using the saved YouTube login.");
         }
-        say(&[
-            RULE,
-            "\x1b[1m\x1b[32mYOUR refreshtoken IS VALID :)\x1b[0m",
-            "\x1b[37mPlease disable the \x1b[33mgetOAuthToken\x1b[37m option if you restarted by accident\x1b[0m",
-            "\x1b[37mand didn't change it to \x1b[31mfalse\x1b[37m. If you want to get a second token\x1b[0m",
-            "\x1b[37mfor fallback, follow the same steps and add \x1b[32m, \"\"\x1b[37m for this new token below.\x1b[0m",
-            RULE,
-        ]);
     }
 
     pub fn first_token(&self) -> Option<String> {
@@ -242,6 +237,19 @@ impl OAuth {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing;
+
+    #[tokio::test]
+    async fn a_saved_login_is_used_unless_one_is_configured() {
+        let app = testing::app();
+        app.credentials.set(SAVED_KEY, "saved".into(), 0);
+        let empty = OAuth::new(&json!({"clients": {"settings": {"TV": {"refreshToken": [""]}}}}));
+        empty.restore(&app).await;
+        assert_eq!(empty.first_token().as_deref(), Some("saved"));
+        let configured = OAuth::with_tokens(vec![String::from("configured")]);
+        configured.restore(&app).await;
+        assert_eq!(configured.first_token().as_deref(), Some("configured"));
+    }
 
     fn reply(status: u16, body: Value) -> Reply {
         Reply { status, body, ..Reply::default() }

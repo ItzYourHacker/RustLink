@@ -79,10 +79,6 @@ async fn run() -> Result<ExitCode, String> {
 
     config::validate(&mut bootstrap.config)?;
     let app = App::new(bootstrap.config, bootstrap.cluster_enabled);
-    if app.cluster_enabled && app.enabled("sources.youtube.getOAuthToken") {
-        let signed_in = sources::youtube::oauth::sign_in(&app).await;
-        return Ok(if signed_in { ExitCode::SUCCESS } else { ExitCode::FAILURE });
-    }
     let header = format!(
         "Version: {}\nGit Branch: {}\nGit Commit: {}\nOS: {}\nNode.js: {}\n",
         app::VERSION,
@@ -121,6 +117,10 @@ async fn run() -> Result<ExitCode, String> {
         sources.plugins.follow(&sources).await;
         sources.sources.run(&sources).await;
     });
+    if app.enabled("sources.youtube.getOAuthToken") {
+        let login = Arc::clone(&app);
+        tokio::spawn(async move { sources::youtube::oauth::sign_in(&login).await });
+    }
     tokio::spawn(sessions::watch(Arc::clone(&app)));
     let network = Arc::clone(&app);
     tokio::spawn(async move { network.connection.watch(&network).await });
