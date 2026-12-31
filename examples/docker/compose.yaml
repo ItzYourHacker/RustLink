@@ -1,0 +1,9 @@
+services:
+  rustlink:
+    build: ../..
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:2333:2333"
+    environment:
+      RUSTLINK_SERVER_PASSWORD: ${RUSTLINK_PASSWORD:?set RUSTLINK_PASSWORD}
+    mem_limit: 1g

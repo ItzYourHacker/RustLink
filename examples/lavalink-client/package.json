@@ -1,0 +1,10 @@
+{
+  "name": "rustlink-lavalink-client-example",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node --env-file=.env index.js" },
+  "dependencies": {
+    "discord.js": "^14.29.0",
+    "lavalink-client": "^2.11.3"
+  }
+}

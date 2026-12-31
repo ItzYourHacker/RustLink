@@ -1,0 +1,4080 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rustlink Live DevTools</title>
+  <style>@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap");
+:root {
+  --bg: #000000;
+  --bg2: #050505;
+  --card: #0a0a0a;
+  --line: #1f1f1f;
+  --text: #ffffff;
+  --muted: #9a9a9a;
+  --ok: #62ff9f;
+  --warn: #ffd25f;
+  --err: #ff6666;
+  --cyan: #b8f6ff;
+  --blue: #d8d8d8;
+  --yellow: #ffffff;
+}
+.muted {
+  color: var(--muted);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #2e2e2e;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+b {
+  font-weight: 600;
+}
+span {
+  display: inline;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: "Space Grotesk", sans-serif;
+  background:
+    radial-gradient(
+      1000px 440px at 12% -10%,
+      rgba(255, 255, 255, 0.07) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 440px at 110% 4%,
+      rgba(255, 255, 255, 0.06) 0%,
+      transparent 62%
+    ),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+  min-height: 100vh;
+}
+.wrap {
+  max-width: 1450px;
+  margin: 18px auto;
+  padding: 0 14px 24px;
+}
+.wrap::after {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      40% 25% at 20% 10%,
+      rgba(255, 255, 255, 0.05),
+      transparent 70%
+    ),
+    radial-gradient(
+      35% 20% at 80% 0%,
+      rgba(255, 255, 255, 0.04),
+      transparent 70%
+    ),
+    radial-gradient(
+      30% 30% at 50% 100%,
+      rgba(255, 255, 255, 0.03),
+      transparent 75%
+    );
+  filter: blur(20px);
+  animation: aurora 18s ease-in-out infinite alternate;
+}
+.grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.08;
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgba(255, 255, 255, 0.45) 1px,
+    transparent 0
+  );
+  background-size: 3px 3px;
+  mix-blend-mode: soft-light;
+  z-index: 0;
+}
+.wrap {
+  position: relative;
+  z-index: 1;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, #080808, #030303);
+  box-shadow:
+    0 15px 35px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+}
+.title small {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+  margin-left: 8px;
+}
+.ctrl {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pill {
+  border: 1px solid var(--line);
+  background: #0a0a0a;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 7px 11px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+}
+.pill.live {
+  color: var(--ok);
+  box-shadow:
+    0 0 0 1px #0a0a0a inset,
+    0 0 20px rgba(255, 255, 255, 0.18);
+}
+.pill.live {
+  animation: pulseLive 1.8s ease-in-out infinite;
+}
+.btn {
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, #1a1a1a, #0d0d0d);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  cursor: pointer;
+}
+.btn:hover {
+  filter: brightness(1.2);
+}
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #040404;
+  overflow-x: auto;
+}
+.tab {
+  border: 1px solid #2a2a2a;
+  background: #090909;
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab.active {
+  color: #000;
+  background: #fff;
+  border-color: #fff;
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.25);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.card {
+  background: linear-gradient(180deg, #0d0d0d, var(--card));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  animation: rise 0.35s ease;
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.07) 45%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.45s ease;
+  pointer-events: none;
+}
+.card:hover {
+  transform: translateY(-2px);
+  border-color: #3a3a3a;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+.card:hover::before {
+  transform: translateX(120%);
+}
+@keyframes rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.label {
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.7px;
+}
+.big {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 21px;
+  margin-top: 8px;
+}
+.sub {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 10px;
+}
+.col {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  align-content: start;
+}
+.panel {
+  background: #070707;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  overflow: hidden;
+  min-width: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+.panel:hover {
+  border-color: #313131;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 8px 30px rgba(0, 0, 0, 0.3);
+  transform: translateY(-1px);
+}
+.panel.fill {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.panel h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mem-ribbon-wrap {
+  margin: 0 0 10px;
+  border: 1px solid #2a4a63;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #0a1219, #090f15);
+  padding: 10px 12px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.mem-ribbon-group {
+  display: grid;
+  gap: 7px;
+}
+.mem-ribbon-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mem-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  border: 1px solid #2f4b62;
+  background: #0b1823;
+  color: #d7f2ff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.badge-rustlink {
+  border-color: rgba(74, 222, 128, 0.45);
+  background: linear-gradient(
+    180deg,
+    rgba(74, 222, 128, 0.16),
+    rgba(8, 35, 20, 0.75)
+  );
+  color: #d4ffe2;
+  text-shadow: 0 0 8px rgba(74, 222, 128, 0.22);
+}
+.badge-machine {
+  border-color: rgba(56, 189, 248, 0.38);
+  background: linear-gradient(
+    180deg,
+    rgba(56, 189, 248, 0.14),
+    rgba(10, 23, 36, 0.82)
+  );
+  color: #d9efff;
+}
+.kid-edge {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #c9deee;
+  letter-spacing: 0.15px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0 8px rgba(34, 211, 238, 0.1);
+}
+.kid-edge.right {
+  text-align: right;
+}
+.mem-summary {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: #d4e8f8;
+  letter-spacing: 0.15px;
+  text-align: right;
+  white-space: nowrap;
+}
+.kid-sub {
+  font-family: inherit;
+  font-size: 11px;
+  color: #89a2b6;
+  letter-spacing: 0.2px;
+  line-height: 1.25;
+}
+.mem-ribbon-bar {
+  height: 18px;
+  border-radius: 8px;
+  border: 1px solid #335774;
+  background: #070d12;
+  overflow: hidden;
+  display: flex;
+  gap: 1px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.mem-ribbon-mini-wrap {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed #2d475f;
+  display: grid;
+  gap: 7px;
+}
+.mem-ribbon-mini {
+  height: 11px;
+  border-radius: 999px;
+  border-color: #2f4860;
+  background: #091019;
+}
+.mem-ribbon-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  transition: width 0.35s ease;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+.mem-ribbon-bar i::after {
+  content: attr(data-label);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08px;
+  color: rgba(238, 246, 255, 0.95);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.mem-ribbon-mini i::after {
+  font-size: 8px;
+  letter-spacing: 0;
+  padding: 0 4px;
+}
+.mem-ribbon-bar i.label-hidden::after {
+  display: none;
+}
+#memHeroUsed {
+  background: linear-gradient(
+    90deg,
+    rgba(34, 211, 238, 0.8),
+    rgba(14, 165, 233, 0.62)
+  );
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.22);
+}
+#memHeroGap {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.35),
+    rgba(100, 116, 139, 0.3)
+  );
+}
+#memHeroGap::after {
+  color: rgba(219, 232, 244, 0.9);
+}
+#memHeroOverhead {
+  background: linear-gradient(
+    90deg,
+    rgba(245, 158, 11, 0.66),
+    rgba(249, 115, 22, 0.52)
+  );
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.18);
+}
+#memHeroOverhead::after {
+  color: rgba(255, 243, 224, 0.95);
+}
+#memHeroUnattributed {
+  background: linear-gradient(
+    90deg,
+    rgba(163, 230, 53, 0.56),
+    rgba(132, 204, 22, 0.4)
+  );
+  box-shadow: 0 0 11px rgba(163, 230, 53, 0.16);
+}
+#memHeroUnattributed::after {
+  color: rgba(235, 255, 221, 0.95);
+}
+#memHeroMachineRss {
+  background: linear-gradient(
+    90deg,
+    rgba(34, 211, 238, 0.5),
+    rgba(14, 165, 233, 0.35)
+  );
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.14);
+}
+#memHeroMachineOther {
+  background: linear-gradient(
+    90deg,
+    rgba(100, 116, 139, 0.5),
+    rgba(71, 85, 105, 0.35)
+  );
+}
+#memHeroMachineOther::after {
+  color: rgba(222, 232, 244, 0.92);
+}
+#memHeroMachineFree {
+  background: linear-gradient(
+    90deg,
+    rgba(196, 181, 253, 0.44),
+    rgba(147, 197, 253, 0.32)
+  );
+}
+#memHeroMachineFree::after {
+  color: rgba(240, 233, 255, 0.95);
+}
+.mem-ribbon-legend {
+  margin-top: 7px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+.legend-chip {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  border: 1px solid #29455c;
+  background: #0a1620;
+  color: #d8ebf9;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  min-width: 0;
+}
+.legend-chip.detail > span {
+  display: grid;
+  gap: 1px;
+  line-height: 1.1;
+}
+.legend-chip.detail b {
+  font-size: 11px;
+  color: #dff4ff;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+}
+.legend-chip.detail small {
+  font-size: 10px;
+  color: #89a4ba;
+  font-weight: 500;
+  letter-spacing: 0.15px;
+}
+.mem-ribbon-caps {
+  margin-top: 2px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+.net-pulse {
+  margin: 0 0 10px;
+  border: 1px solid #2d4a62;
+  border-radius: 11px;
+  padding: 8px 10px;
+  background: linear-gradient(180deg, #09141d, #071018);
+  display: grid;
+  gap: 4px;
+  position: relative;
+  overflow: hidden;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+  animation: netPulseGlow 2.6s ease-in-out infinite;
+}
+.net-pulse::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.22;
+  background: linear-gradient(
+    120deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.08) 48%,
+    transparent 75%
+  );
+  transform: translateX(-120%);
+  animation: netSweep 2.9s ease-in-out infinite;
+}
+.net-pulse-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.net-pulse-badge {
+  border: 1px solid #315775;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  color: #cae5fb;
+  background: #0c1a27;
+}
+.net-pulse-quality {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.net-pulse-speed {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: #e8f6ff;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.12);
+}
+.net-pulse-meta {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: #9ab4c9;
+  letter-spacing: 0.2px;
+}
+.net-pulse-info {
+  margin-top: 2px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 6px;
+}
+.net-pulse-chip {
+  min-width: 0;
+  border: 1px solid #2b4d68;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.2px;
+  color: #c8deef;
+  background: rgba(10, 23, 34, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.net-pulse.tone-super {
+  border-color: rgba(34, 197, 94, 0.56);
+  box-shadow:
+    0 0 0 1px rgba(34, 197, 94, 0.18),
+    0 0 22px rgba(34, 197, 94, 0.16);
+  background: linear-gradient(
+    180deg,
+    rgba(13, 43, 26, 0.92),
+    rgba(8, 20, 14, 0.95)
+  );
+}
+.net-pulse.tone-super .net-pulse-quality {
+  color: #86efac;
+}
+.net-pulse.tone-good {
+  border-color: rgba(56, 189, 248, 0.52);
+  box-shadow:
+    0 0 0 1px rgba(56, 189, 248, 0.17),
+    0 0 18px rgba(56, 189, 248, 0.14);
+  background: linear-gradient(
+    180deg,
+    rgba(8, 30, 46, 0.92),
+    rgba(7, 18, 29, 0.95)
+  );
+}
+.net-pulse.tone-good .net-pulse-quality {
+  color: #7dd3fc;
+}
+.net-pulse.tone-meh {
+  border-color: rgba(249, 115, 22, 0.5);
+  box-shadow:
+    0 0 0 1px rgba(249, 115, 22, 0.14),
+    0 0 14px rgba(249, 115, 22, 0.12);
+  background: linear-gradient(
+    180deg,
+    rgba(40, 24, 10, 0.92),
+    rgba(24, 15, 8, 0.95)
+  );
+}
+.net-pulse.tone-meh .net-pulse-quality {
+  color: #fdba74;
+}
+.net-pulse.tone-bad {
+  border-color: rgba(239, 68, 68, 0.56);
+  box-shadow:
+    0 0 0 1px rgba(239, 68, 68, 0.18),
+    0 0 20px rgba(239, 68, 68, 0.16);
+  background: linear-gradient(
+    180deg,
+    rgba(44, 12, 12, 0.92),
+    rgba(25, 9, 9, 0.95)
+  );
+}
+.net-pulse.tone-bad .net-pulse-quality {
+  color: #fda4a4;
+}
+.cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid #2a4861;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: #cfe2f1;
+  background: #0a1621;
+  min-width: 0;
+}
+.cap b {
+  font-weight: 600;
+  color: #f1f7ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cap-master {
+  border-color: rgba(34, 211, 238, 0.45);
+  background: linear-gradient(
+    180deg,
+    rgba(34, 211, 238, 0.15),
+    rgba(8, 20, 29, 0.88)
+  );
+}
+.cap-total {
+  border-color: rgba(186, 230, 253, 0.55);
+  background: linear-gradient(
+    180deg,
+    rgba(56, 189, 248, 0.26),
+    rgba(8, 22, 34, 0.92)
+  );
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.16);
+}
+.cap-total b {
+  color: #eff8ff;
+  font-size: 11px;
+}
+.cap-workers {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: linear-gradient(
+    180deg,
+    rgba(245, 158, 11, 0.14),
+    rgba(24, 19, 10, 0.9)
+  );
+}
+.cap-source {
+  border-color: rgba(163, 230, 53, 0.4);
+  background: linear-gradient(
+    180deg,
+    rgba(163, 230, 53, 0.14),
+    rgba(14, 22, 9, 0.9)
+  );
+}
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+  flex: 0 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.swatch.used {
+  background: rgba(34, 211, 238, 0.85);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.32);
+}
+.swatch.free {
+  background: rgba(148, 163, 184, 0.45);
+}
+.swatch.over {
+  background: rgba(245, 158, 11, 0.72);
+  box-shadow: 0 0 7px rgba(245, 158, 11, 0.24);
+}
+.swatch.unattr {
+  background: rgba(163, 230, 53, 0.62);
+  box-shadow: 0 0 7px rgba(163, 230, 53, 0.2);
+}
+.swatch.machine-rss {
+  background: rgba(34, 211, 238, 0.56);
+  box-shadow: 0 0 7px rgba(34, 211, 238, 0.2);
+}
+.swatch.other {
+  background: rgba(56, 189, 248, 0.5);
+}
+.swatch.hostfree {
+  background: rgba(196, 181, 253, 0.48);
+}
+.trace {
+  height: 260px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 25px,
+      rgba(255, 255, 255, 0.05) 26px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 60px,
+      rgba(255, 255, 255, 0.04) 61px
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.2)),
+    #0b0b0b;
+}
+.trace svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.trace path {
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.2));
+}
+.legend {
+  margin-top: 7px;
+  display: flex;
+  gap: 12px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.table-wrap {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #040404;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+}
+th,
+td {
+  border-bottom: 1px solid rgba(35, 56, 78, 0.6);
+  padding: 6px 7px;
+  text-align: left;
+}
+th {
+  color: var(--muted);
+  position: sticky;
+  top: 0;
+  background: #0d0d0d;
+  z-index: 2;
+}
+
+.list {
+  max-height: none;
+  overflow: visible;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+.list-scroll {
+  max-height: 320px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable both-edges;
+  min-width: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #2e4e68 #071019;
+}
+.panel.fill .list {
+  max-height: none;
+  height: auto;
+  min-height: 0;
+  flex: unset;
+}
+.panel.fill .list.list-scroll {
+  max-height: 320px;
+  overflow: auto;
+}
+.item {
+  border: 1px solid #28435e;
+  border-radius: 8px;
+  background: #0d0d0d;
+  padding: 9px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  overflow: visible;
+  max-width: 100%;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+.item:hover {
+  border-color: #466a90;
+  transform: translateY(-1px);
+  background: #101010;
+}
+.item b,
+.item .muted,
+.item div {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stack {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.kv {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+  min-width: 0;
+}
+.k {
+  color: var(--muted);
+  text-transform: lowercase;
+}
+.v {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.item.warn {
+  border-color: rgba(255, 210, 95, 0.65);
+  background: rgba(255, 210, 95, 0.1);
+}
+.item.err {
+  border-color: rgba(255, 102, 102, 0.7);
+  background: rgba(255, 102, 102, 0.1);
+}
+.item.ok {
+  border-color: rgba(98, 255, 159, 0.7);
+  background: rgba(98, 255, 159, 0.1);
+}
+.track-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid #1f3f5c;
+  border-radius: 10px;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 20, 20, 0.8),
+    rgba(8, 8, 8, 0.94)
+  );
+  padding: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 12px 24px rgba(0, 0, 0, 0.28);
+}
+.track-card-v2 {
+  border-color: #274c68;
+  padding: 10px;
+  gap: 8px;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 22, 28, 0.95),
+    rgba(8, 10, 13, 0.98)
+  );
+}
+.track-top {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+}
+.track-head {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  min-width: 0;
+}
+.track-art {
+  width: 62px;
+  height: 62px;
+  border-radius: 8px;
+  border: 1px solid #28435e;
+  object-fit: cover;
+  background: #0b0b0b;
+  display: block;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 8px 18px rgba(0, 0, 0, 0.35);
+}
+.track-main {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.track-main-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.track-meta {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.track-meta b {
+  font-size: 16px;
+  line-height: 1.25;
+  letter-spacing: 0.15px;
+}
+.track-title {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  color: #f6fbff;
+  text-shadow: 0 0 16px rgba(255, 255, 255, 0.08);
+}
+.track-subtitle {
+  color: #9cb3c7;
+  font-size: 11px;
+  letter-spacing: 0.2px;
+}
+.track-time {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: #d6e5f4;
+}
+.track-time span:first-child {
+  color: #8ea3b5;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-size: 10px;
+}
+.status {
+  border-radius: 999px;
+  padding: 1px 8px;
+  border: 1px solid #315478;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.status-idle {
+  border-color: #64748b;
+  color: #94a3b8;
+}
+.status-working {
+  border-color: #22c55e;
+  color: #86efac;
+}
+.status-paused {
+  border-color: #f59e0b;
+  color: #fcd34d;
+}
+.status-connecting,
+.status-reconnecting {
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+.status-disconnected,
+.status-destroyed {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+.progress {
+  height: 6px;
+  border-radius: 999px;
+  border: 1px solid #28435e;
+  background: #080808;
+  overflow: hidden;
+}
+.progress > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8af0ff, #22d3ee);
+  transition: width 0.35s ease;
+}
+.track-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.track-actions {
+  margin-top: 2px;
+}
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #3a3a3a;
+  border-radius: 7px;
+  padding: 2px 7px;
+  background: #0c0c0c;
+  color: #f2f2f2;
+  text-decoration: none;
+  font-size: 9px;
+  font-family: "JetBrains Mono", monospace;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+.mini-btn:hover {
+  transform: translateY(-1px);
+  border-color: #737373;
+  background: #151515;
+}
+.track-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 1px;
+}
+.track-kv {
+  border: 1px solid #233f56;
+  border-radius: 8px;
+  background: #0b1117;
+  padding: 6px;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.track-kv span {
+  color: #8ea3b5;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-size: 9px;
+  font-family: "JetBrains Mono", monospace;
+}
+.track-kv b {
+  color: #dff1ff;
+  font-size: 11px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.track-tech {
+  margin-top: 1px;
+  padding-top: 3px;
+  border-top: 1px dashed #1c3244;
+}
+.stream-buffer {
+  display: grid;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 6px 7px;
+  border: 1px solid #1d3750;
+  border-radius: 8px;
+  background: #0a131c;
+}
+.stream-buffer-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: #d7e9f8;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.stream-buffer-bar {
+  height: 9px;
+  border-radius: 999px;
+  border: 1px solid #284760;
+  background: #02060a;
+  overflow: hidden;
+  display: flex;
+}
+.stream-buffer-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+}
+.stream-buffer-bar .seg-decoded {
+  background: linear-gradient(90deg, #1e3a8a, #1d4ed8);
+  box-shadow: 0 0 8px rgba(29, 78, 216, 0.35);
+}
+.stream-buffer-bar .seg-downloaded {
+  background: linear-gradient(90deg, #38bdf8, #22d3ee);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.25);
+}
+.stream-buffer-bar .seg-missing {
+  background: linear-gradient(90deg, #0b0b0b, #000000);
+}
+.stream-buffer-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: #9ec1d8;
+}
+.stream-buffer-legend .dot {
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.stream-buffer-legend .dot.decoded {
+  background: #1d4ed8;
+}
+.stream-buffer-legend .dot.downloaded {
+  background: #22d3ee;
+}
+.stream-buffer-legend .dot.missing {
+  background: #111827;
+}
+.track-card-idle {
+  border-color: #23445e;
+  background: linear-gradient(
+    180deg,
+    rgba(14, 20, 27, 0.95),
+    rgba(8, 10, 13, 0.98)
+  );
+  padding: 8px 10px;
+  gap: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 0 1px rgba(17, 43, 63, 0.4),
+    0 10px 24px rgba(0, 0, 0, 0.24);
+  animation: idleCardPulse 2.8s ease-in-out infinite;
+}
+.track-idle-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.track-idle-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid #32516b;
+  display: grid;
+  place-items: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: #8eb0c7;
+  background: #0d1721;
+  flex: 0 0 34px;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  animation: idleIconBreathe 2.8s ease-in-out infinite;
+}
+.track-idle-title {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  color: #d7e8f7;
+  letter-spacing: 0.2px;
+  font-weight: 600;
+}
+.track-idle-sub {
+  font-size: 10px;
+  color: #8ba7bc;
+  letter-spacing: 0.2px;
+}
+.track-idle-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.item.socket {
+  border-color: #30506c;
+  background: linear-gradient(180deg, #0b1117, #090f14);
+  padding: 8px;
+}
+.item.mem {
+  border-color: #31506b;
+  background: linear-gradient(180deg, #0a1118, #090f14);
+  padding: 8px;
+}
+.mem-card {
+  display: grid;
+  gap: 8px;
+}
+.mem-total {
+  border: 1px solid #325c7a;
+  border-radius: 10px;
+  padding: 8px;
+  background: linear-gradient(
+    180deg,
+    rgba(38, 71, 95, 0.15),
+    rgba(9, 15, 20, 0.85)
+  );
+}
+.mem-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mem-id {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mem-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.mem-kv {
+  border: 1px solid #223a50;
+  background: #0b1219;
+  border-radius: 8px;
+  padding: 7px;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.mem-kv span {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #91a8bc;
+  font-family: "JetBrains Mono", monospace;
+}
+.mem-kv b {
+  font-size: 12px;
+  color: #e8f5ff;
+  font-family: "JetBrains Mono", monospace;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.mem-pie {
+  width: 82px;
+  height: 82px;
+  border-radius: 999px;
+  background: conic-gradient(
+    #22d3ee 0 calc(var(--heap) * 1%),
+    #f59e0b calc(var(--heap) * 1%) calc((var(--heap) + var(--ext)) * 1%),
+    #334155 calc((var(--heap) + var(--ext)) * 1%) 100%
+  );
+  border: 1px solid #294a63;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 10px 18px rgba(0, 0, 0, 0.25);
+  flex: 0 0 auto;
+}
+.mem-pie-center {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  background: #091018;
+  border: 1px solid #233e54;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 1px;
+}
+.mem-pie-center b {
+  font-size: 11px;
+  line-height: 1;
+  color: #ecf8ff;
+  font-family: "JetBrains Mono", monospace;
+}
+.mem-pie-center span {
+  font-size: 8px;
+  color: #89a1b6;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-family: "JetBrains Mono", monospace;
+}
+.socket-card,
+.socket-total {
+  display: grid;
+  gap: 7px;
+}
+.socket-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: #e8f4ff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.socket-head span:last-child {
+  color: #a7d8ff;
+  font-size: 10px;
+}
+.socket-meter {
+  height: 6px;
+  border-radius: 999px;
+  border: 1px solid #28445c;
+  background: #060a0d;
+  overflow: hidden;
+}
+.socket-meter i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #60a5fa, #22d3ee);
+  transition: width 0.35s ease;
+}
+
+.bars {
+  display: grid;
+  gap: 8px;
+  max-height: 280px;
+  overflow: auto;
+  padding-right: 2px;
+}
+.bar-row {
+  border: 1px solid #2b2b2b;
+  border-radius: 10px;
+  background: #0c0c0c;
+  padding: 8px;
+}
+.bar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: #ddd;
+  margin-bottom: 6px;
+}
+.bar-track {
+  height: 9px;
+  background: #050505;
+  border: 1px solid #2f2f2f;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  width: 0;
+  transition: width 0.35s ease;
+  background: linear-gradient(90deg, #f8f8f8, #bcbcbc);
+}
+.bar-fill.tone-good {
+  background: linear-gradient(90deg, #ecffec, #86efac);
+}
+.bar-fill.tone-warn {
+  background: linear-gradient(90deg, #fff6d8, #fcd34d);
+}
+.bar-fill.tone-bad {
+  background: linear-gradient(90deg, #ffe3e3, #f87171);
+}
+.bar-fill.tone-neutral {
+  background: linear-gradient(90deg, #e8e8e8, #a3a3a3);
+}
+.groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.groups-grid-v2 {
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 10px;
+}
+.group-summary .tag {
+  border-color: #2f4f69;
+  background: #0b1118;
+  color: #e2f1ff;
+}
+.group-card {
+  border: 1px solid #27445f;
+  border-radius: 10px;
+  background: #0b0b0b;
+  padding: 9px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.group-title {
+  text-transform: uppercase;
+  letter-spacing: 0.65px;
+  color: #a7b4c2;
+  font-size: 11px;
+  font-family: "JetBrains Mono", monospace;
+  border-bottom: 1px dashed #1f3a52;
+  padding-bottom: 6px;
+}
+.group-line {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.group-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #d7e2ec;
+  font-size: 11px;
+  font-family: "JetBrains Mono", monospace;
+}
+.group-head span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.group-meter {
+  height: 7px;
+  border-radius: 999px;
+  background: #060606;
+  border: 1px solid #28435f;
+  overflow: hidden;
+}
+.group-meter i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  transition: width 0.35s ease;
+  background: linear-gradient(90deg, #e9e9e9, #9d9d9d);
+}
+.group-meter i.tone-good {
+  background: linear-gradient(90deg, #ecffec, #86efac);
+}
+.group-meter i.tone-warn {
+  background: linear-gradient(90deg, #fff6d8, #fcd34d);
+}
+.group-meter i.tone-neutral {
+  background: linear-gradient(90deg, #e8e8e8, #a3a3a3);
+}
+.item.net {
+  padding: 6px 8px;
+  line-height: 1.25;
+  overflow: visible;
+}
+.item.net .path-line {
+  margin-top: 2px;
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.item.net .meta-line {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+#requests.list-scroll {
+  height: 420px;
+  max-height: 420px;
+}
+#events.list-scroll {
+  max-height: 320px;
+}
+#allocSites.list-scroll {
+  max-height: 420px;
+}
+.muted {
+  color: var(--muted);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #2e2e2e;
+  border-radius: 999px;
+  padding: 1px 7px;
+  margin-right: 6px;
+  margin-bottom: 6px;
+  color: #d9d9d9;
+  vertical-align: middle;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.callsite {
+  color: #67e8f9;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.snippet {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #050505;
+  padding: 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre;
+  scrollbar-width: thin;
+  scrollbar-color: #2e4e68 #071019;
+}
+.snippet-line-hit {
+  background: rgba(255, 255, 255, 0.13);
+  border-radius: 4px;
+}
+.tab-panel {
+  display: block;
+}
+.tab-panel.hidden {
+  display: none;
+}
+
+.list-scroll::-webkit-scrollbar,
+.table-wrap::-webkit-scrollbar,
+.snippet::-webkit-scrollbar,
+.bars::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.list-scroll::-webkit-scrollbar-track,
+.table-wrap::-webkit-scrollbar-track,
+.snippet::-webkit-scrollbar-track,
+.bars::-webkit-scrollbar-track {
+  background: #071019;
+  border-left: 1px solid #132636;
+}
+.list-scroll::-webkit-scrollbar-thumb,
+.table-wrap::-webkit-scrollbar-thumb,
+.snippet::-webkit-scrollbar-thumb,
+.bars::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #365e7d, #244158);
+  border: 1px solid #18344a;
+  border-radius: 999px;
+}
+.list-scroll::-webkit-scrollbar-thumb:hover,
+.table-wrap::-webkit-scrollbar-thumb:hover,
+.snippet::-webkit-scrollbar-thumb:hover,
+.bars::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #41739a, #2d506d);
+}
+.list-scroll::-webkit-scrollbar-corner,
+.table-wrap::-webkit-scrollbar-corner,
+.snippet::-webkit-scrollbar-corner,
+.bars::-webkit-scrollbar-corner {
+  background: #071019;
+}
+.list-scroll::-webkit-scrollbar-button,
+.table-wrap::-webkit-scrollbar-button,
+.snippet::-webkit-scrollbar-button,
+.bars::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+@keyframes pulseLive {
+  0% {
+    box-shadow:
+      0 0 0 1px #0a0a0a inset,
+      0 0 10px rgba(98, 255, 159, 0.08);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px #0a0a0a inset,
+      0 0 18px rgba(98, 255, 159, 0.18);
+  }
+  100% {
+    box-shadow:
+      0 0 0 1px #0a0a0a inset,
+      0 0 10px rgba(98, 255, 159, 0.08);
+  }
+}
+@keyframes aurora {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.5%, -1%, 0) scale(1.03);
+  }
+  100% {
+    transform: translate3d(-1%, 1.3%, 0) scale(1.02);
+  }
+}
+@keyframes netSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  55% {
+    transform: translateX(120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+@keyframes netPulseGlow {
+  0%,
+  100% {
+    filter: saturate(1) brightness(1);
+  }
+  50% {
+    filter: saturate(1.08) brightness(1.06);
+  }
+}
+@keyframes idleCardPulse {
+  0%,
+  100% {
+    border-color: #23445e;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 0 0 1px rgba(17, 43, 63, 0.4),
+      0 10px 24px rgba(0, 0, 0, 0.24);
+  }
+  50% {
+    border-color: #2f5f84;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 0 0 1px rgba(30, 80, 115, 0.48),
+      0 0 14px rgba(56, 189, 248, 0.13),
+      0 10px 24px rgba(0, 0, 0, 0.24);
+  }
+}
+@keyframes idleIconBreathe {
+  0%,
+  100% {
+    border-color: #32516b;
+    box-shadow: 0 0 0 rgba(56, 189, 248, 0);
+  }
+  50% {
+    border-color: #4682ab;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+  }
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    min-width: 780px;
+  }
+  .track-grid {
+    grid-template-columns: 1fr;
+  }
+  .track-title {
+    font-size: 15px;
+  }
+  .mem-metrics {
+    grid-template-columns: 1fr;
+  }
+  .mem-ribbon-head {
+    align-items: flex-start;
+  }
+  .kid-edge.right {
+    text-align: left;
+  }
+  .kid-edge {
+    font-size: 12px;
+  }
+  .mem-summary {
+    text-align: left;
+    white-space: normal;
+  }
+  .mem-ribbon-legend {
+    grid-template-columns: 1fr;
+  }
+  .mem-ribbon-caps {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body class="grain">
+  <div class="wrap">
+    <div class="top">
+      <div class="title">Rustlink Live DevTools <small>cluster observability + trace</small></div>
+      <div class="ctrl">
+        <button id="captureMem" class="btn" type="button">capture memory</button>
+        <div class="pill">allocTop manual / 3s sample</div>
+        <div id="conn" class="pill">connecting...</div>
+      </div>
+    </div>
+
+    <div id="tabs" class="tabs">
+      <button class="tab active" data-tab="overview">overview (all)</button>
+      <button class="tab" data-tab="memory">memory</button>
+      <button class="tab" data-tab="traffic">traffic</button>
+    </div>
+
+    <div class="cards">
+      <div class="card"><div class="label">Master RSS</div><div id="mRss" class="big">-</div><div class="sub">resident set</div></div>
+      <div class="card"><div class="label">Workers Heap</div><div id="wHeap" class="big">-</div><div class="sub">sum heapUsed</div></div>
+      <div class="card"><div class="label">Source Heap</div><div id="sHeap" class="big">-</div><div class="sub">source micro-workers</div></div>
+      <div class="card"><div class="label">Warnings</div><div id="warnCount" class="big">0</div><div class="sub">anomaly detector</div></div>
+      <div class="card"><div class="label">Req/s (window)</div><div id="rps" class="big">0.0</div><div class="sub">from request trace</div></div>
+      <div class="card"><div class="label">Trace Buffer</div><div id="traceCount" class="big">0</div><div class="sub">network + events</div></div>
+      <div class="card"><div class="label">Players Active</div><div id="playersActive" class="big">0</div><div class="sub">across workers</div></div>
+      <div class="card"><div class="label">Heap Pressure</div><div id="heapPressure" class="big">0.0%</div><div class="sub">heapUsed/heapTotal</div></div>
+      <div class="card"><div class="label">V8 Internal</div><div id="v8Internal" class="big">0 MB</div><div class="sub">v8 gap</div></div>
+    </div>
+
+    <div class="mem-ribbon-wrap">
+      <div class="mem-ribbon-group">
+        <div class="mem-ribbon-head">
+          <span class="mem-badge badge-rustlink">
+            <span>Rustlink Runtime</span>
+          </span>
+          <small id="memHeroUsedText" class="mem-summary">RSS composition</small>
+        </div>
+        <small class="kid-sub">Composition inside Rustlink RSS</small>
+        <div class="mem-ribbon-bar">
+          <i id="memHeroUsed"></i>
+          <i id="memHeroGap"></i>
+          <i id="memHeroOverhead"></i>
+          <i id="memHeroUnattributed"></i>
+        </div>
+        <div class="mem-ribbon-legend">
+          <span class="legend-chip detail"><i class="swatch machine-rss"></i><span><b>Total RSS</b><small id="memHeroTotalMetric">-</small></span></span>
+          <span class="legend-chip detail"><i class="swatch used"></i><span><b>Active</b><small id="memHeroUsedMetric">Heap used</small></span></span>
+          <span class="legend-chip detail"><i class="swatch free"></i><span><b>Reserved free</b><small id="memHeroGapMetric">Heap not used yet</small></span></span>
+          <span class="legend-chip detail"><i class="swatch over"></i><span><b>Native</b><small id="memHeroNativeMetric">External + AB</small></span></span>
+          <span class="legend-chip detail"><i class="swatch unattr"></i><span><b>Other RSS</b><small id="memHeroOtherMetric">Unattributed</small></span></span>
+        </div>
+        <div class="mem-ribbon-caps">
+          <span class="cap cap-master">Master <b id="memHeroMasterShare">-</b></span>
+          <span class="cap cap-workers">Workers <b id="memHeroWorkersShare">-</b></span>
+          <span class="cap cap-source">SourceWorkers <b id="memHeroSourceShare">-</b></span>
+        </div>
+      </div>
+
+      <div class="mem-ribbon-group mem-ribbon-mini-wrap">
+        <div class="mem-ribbon-head">
+          <span class="mem-badge badge-machine"><span>Host Machine</span></span>
+          <small id="memHeroAllocText" class="mem-summary">Machine memory snapshot</small>
+        </div>
+        <small class="kid-sub">Total host memory distribution</small>
+        <div class="mem-ribbon-bar mem-ribbon-mini">
+          <i id="memHeroMachineRss"></i>
+          <i id="memHeroMachineOther"></i>
+          <i id="memHeroMachineFree"></i>
+        </div>
+        <div class="mem-ribbon-legend">
+          <span class="legend-chip detail"><i class="swatch machine-rss"></i><span><b>Rustlink RSS</b><small id="memHeroMachineRssMetric">Rustlink share</small></span></span>
+          <span class="legend-chip detail"><i class="swatch other"></i><span><b>Other</b><small id="memHeroMachineOtherMetric">Other processes</small></span></span>
+          <span class="legend-chip detail"><i class="swatch hostfree"></i><span><b>Free</b><small id="memHeroMachineFreeMetric">Available RAM</small></span></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="netPulse" class="net-pulse tone-meh">
+      <div class="net-pulse-top">
+        <span class="net-pulse-badge">NET PULSE</span>
+        <span id="netPulseQuality" class="net-pulse-quality">MEH</span>
+      </div>
+      <div id="netPulseSpeed" class="net-pulse-speed">0 B/s</div>
+      <div id="netPulseMeta" class="net-pulse-meta">Δ 0 B/s · 0.0 req/s · avg 0ms</div>
+      <div class="net-pulse-info">
+        <span id="netPulseEndpoint" class="net-pulse-chip">endpoint -</span>
+        <span id="netPulsePing" class="net-pulse-chip">ping -</span>
+        <span id="netPulseDns" class="net-pulse-chip">dns -</span>
+        <span id="netPulseNetwork" class="net-pulse-chip">network -</span>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="col">
+        <div class="panel tab-panel" data-tab="overview,memory">
+          <h3>Timeline Trace</h3>
+          <div class="trace"><svg id="trace" viewBox="0 0 1000 260" preserveAspectRatio="none"></svg></div>
+          <div class="legend">
+            <span><i class="dot" style="background:#22d3ee"></i>Master RSS</span>
+            <span><i class="dot" style="background:#f59e0b"></i>Workers Heap</span>
+            <span><i class="dot" style="background:#a3e635"></i>Source Heap</span>
+          </div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="overview,memory">
+          <h3>Process Explorer <span class="muted">master/workers/source with handles/resources</span></h3>
+          <div class="table-wrap">
+            <table id="procTable">
+              <thead><tr><th>Type</th><th>PID</th><th>Heap</th><th>RSS</th><th>Ext/AB</th><th>Handles</th><th>Resources</th><th>Context</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="memory">
+          <h3>V8 Spaces</h3>
+          <div id="v8Spaces" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="memory">
+          <h3>Caches / Maps</h3>
+          <div id="caches" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="memory">
+          <h3>Stream Lifecycle</h3>
+          <div id="streamLife" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="memory">
+          <h3>Buffer Pool</h3>
+          <div id="bufferPool" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="traffic">
+          <h3>IPC Traffic</h3>
+          <div id="ipcTraffic" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="memory">
+          <h3>Debug Internals</h3>
+          <div id="debugInternals" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="memory">
+          <h3>Demux / WebmOpus</h3>
+          <div id="demux" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="overview,traffic">
+          <h3>Origins / Tracks (Where it comes from)</h3>
+          <div id="origins" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="overview,traffic">
+          <h3>Source / Protocol Groups</h3>
+          <div id="groups" class="list list-scroll"></div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="panel fill tab-panel" data-tab="memory">
+          <h3>Memory Breakdown</h3>
+          <div id="memBreakdown" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel fill tab-panel" data-tab="traffic,overview">
+          <h3>Trace Analytics</h3>
+          <div id="traceAnalytics" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel fill tab-panel" data-tab="traffic,memory,overview">
+          <h3>Runtime Pressure (Live)</h3>
+          <div id="runtimePressure" class="bars"></div>
+        </div>
+
+        <div class="panel fill tab-panel" data-tab="traffic,overview">
+          <h3>Traffic Mix (Live)</h3>
+          <div id="trafficMix" class="bars"></div>
+        </div>
+
+        <div class="panel fill tab-panel" data-tab="traffic">
+          <h3>Socket Footprint</h3>
+          <div id="socketFootprint" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel fill tab-panel" data-tab="memory">
+          <h3>Leak Signals</h3>
+          <div id="leakSignals" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel fill tab-panel" data-tab="overview,traffic,memory">
+          <h3>Warnings & Heuristics</h3>
+          <div id="warns" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel fill tab-panel" data-tab="overview,traffic">
+          <h3>Network Trace</h3>
+          <div id="requests" class="list list-scroll" style="max-height:420px"></div>
+        </div>
+
+        <div class="panel fill tab-panel" data-tab="traffic,overview">
+          <h3>Error Console / Events</h3>
+          <div id="events" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="memory">
+          <h3>Heap Artifacts (Auto)</h3>
+          <div id="allReport" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="memory">
+          <h3>Allocation Sites (ALL callsites)</h3>
+          <div id="allocSites" class="list list-scroll"></div>
+        </div>
+
+        <div class="panel tab-panel" data-tab="memory">
+          <h3>Callsite Inspector</h3>
+          <div id="snippetMeta" class="muted" style="margin-bottom:6px">Click a callsite to open source snippet.</div>
+          <div id="snippet" class="snippet">No snippet loaded.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const code = "PROFILER_CODE"
+    const conn = document.getElementById('conn')
+    const captureMem = document.getElementById('captureMem')
+    const tabs = document.getElementById('tabs')
+    const traceSvg = document.getElementById('trace')
+    const warns = document.getElementById('warns')
+    const requests = document.getElementById('requests')
+    const events = document.getElementById('events')
+    const origins = document.getElementById('origins')
+    const groups = document.getElementById('groups')
+    const allReport = document.getElementById('allReport')
+    const allocSites = document.getElementById('allocSites')
+    const memBreakdown = document.getElementById('memBreakdown')
+    const traceAnalytics = document.getElementById('traceAnalytics')
+    const socketFootprint = document.getElementById('socketFootprint')
+    const leakSignals = document.getElementById('leakSignals')
+    const v8Spaces = document.getElementById('v8Spaces')
+    const caches = document.getElementById('caches')
+    const streamLife = document.getElementById('streamLife')
+    const bufferPool = document.getElementById('bufferPool')
+    const debugInternals = document.getElementById('debugInternals')
+    const ipcTraffic = document.getElementById('ipcTraffic')
+    const demux = document.getElementById('demux')
+    const snippet = document.getElementById('snippet')
+    const snippetMeta = document.getElementById('snippetMeta')
+    const procTableBody = document.querySelector('#procTable tbody')
+
+    const mRss = document.getElementById('mRss')
+    const wHeap = document.getElementById('wHeap')
+    const sHeap = document.getElementById('sHeap')
+    const warnCount = document.getElementById('warnCount')
+    const rps = document.getElementById('rps')
+    const traceCount = document.getElementById('traceCount')
+    const playersActive = document.getElementById('playersActive')
+    const heapPressure = document.getElementById('heapPressure')
+    const runtimePressure = document.getElementById('runtimePressure')
+    const trafficMix = document.getElementById('trafficMix')
+    const memHeroUsed = document.getElementById('memHeroUsed')
+    const memHeroGap = document.getElementById('memHeroGap')
+    const memHeroOverhead = document.getElementById('memHeroOverhead')
+    const memHeroUnattributed = document.getElementById('memHeroUnattributed')
+    const memHeroMachineRss = document.getElementById('memHeroMachineRss')
+    const memHeroMachineOther = document.getElementById('memHeroMachineOther')
+    const memHeroMachineFree = document.getElementById('memHeroMachineFree')
+    const memHeroUsedMetric = document.getElementById('memHeroUsedMetric')
+    const memHeroGapMetric = document.getElementById('memHeroGapMetric')
+    const memHeroNativeMetric = document.getElementById('memHeroNativeMetric')
+    const memHeroOtherMetric = document.getElementById('memHeroOtherMetric')
+    const memHeroMachineRssMetric = document.getElementById('memHeroMachineRssMetric')
+    const memHeroMachineOtherMetric = document.getElementById('memHeroMachineOtherMetric')
+    const memHeroMachineFreeMetric = document.getElementById('memHeroMachineFreeMetric')
+    const memHeroTotalMetric = document.getElementById('memHeroTotalMetric')
+    const memHeroMasterShare = document.getElementById('memHeroMasterShare')
+    const memHeroWorkersShare = document.getElementById('memHeroWorkersShare')
+    const memHeroSourceShare = document.getElementById('memHeroSourceShare')
+    const memHeroUsedText = document.getElementById('memHeroUsedText')
+    const memHeroAllocText = document.getElementById('memHeroAllocText')
+    const netPulse = document.getElementById('netPulse')
+    const netPulseQuality = document.getElementById('netPulseQuality')
+    const netPulseSpeed = document.getElementById('netPulseSpeed')
+    const netPulseMeta = document.getElementById('netPulseMeta')
+    const netPulseEndpoint = document.getElementById('netPulseEndpoint')
+    const netPulsePing = document.getElementById('netPulsePing')
+    const netPulseDns = document.getElementById('netPulseDns')
+    const netPulseNetwork = document.getElementById('netPulseNetwork')
+
+    const history = []
+    const maxPoints = 180
+    const reqTs = []
+    let latestAllocTop = null
+    let netPulseLast = { ts: 0, downloaded: 0, speed: 0 }
+    let captureInFlight = false
+    let pageClosing = false
+    const warningState = new Map()
+    const warningHistoryMax = 240
+    const LOCAL_STATE_KEY = 'rustlink_profiler_ui_state_v2_' + location.host + '_' + code
+    const TAB_STATE_KEY = 'rustlink_profiler_ui_tab_v1_' + location.host + '_' + code
+    let currentTab = 'overview'
+
+    const safePct = (v) => Number.isFinite(v) ? (v * 100).toFixed(1) + '%' : '-'
+    const uiFatal = (message) => {
+      try {
+        if (conn) {
+          conn.textContent = 'ui error'
+          conn.classList.remove('live')
+        }
+        const host = document.querySelector('.wrap')
+        if (!host) return
+        let box = document.getElementById('uiFatal')
+        if (!box) {
+          box = document.createElement('div')
+          box.id = 'uiFatal'
+          box.className = 'panel'
+          box.style.marginBottom = '10px'
+          host.insertBefore(box, host.firstChild)
+        }
+        box.innerHTML =
+          '<h3>UI Runtime Error</h3>' +
+          '<div class="item err"><b>Profiler UI failed to initialize</b><div class="muted">' +
+          String(message || 'unknown error').replace(/</g, '&lt;') +
+          '</div></div>'
+      } catch {}
+    }
+
+    const mb = (v) => {
+      const n = Number(v)
+      if (!Number.isFinite(n) || n < 0) return '-'
+      return (n / 1024 / 1024).toFixed(1)
+    }
+    const fmtBytes = (v) => {
+      const n = Number(v)
+      if (!Number.isFinite(n) || n < 0) return '-'
+      const units = ['B', 'KB', 'MB', 'GB', 'TB']
+      let value = n
+      let idx = 0
+      while (value >= 1024 && idx < units.length - 1) {
+        value /= 1024
+        idx += 1
+      }
+      const digits = value >= 100 ? 0 : value >= 10 ? 1 : 2
+      return value.toFixed(digits) + ' ' + units[idx]
+    }
+    const fmtRate = (v) => fmtBytes(Math.max(0, Number(v) || 0)) + '/s'
+    const setSeg = (el, pct, bytes, label, minVisible = 18) => {
+      if (!el) return
+      const safePct = Math.max(0, Math.min(100, Number(pct) || 0))
+      el.style.width = safePct.toFixed(2) + '%'
+      const text = label + ' ' + fmtBytes(bytes) + ' · ' + safePct.toFixed(1) + '%'
+      el.setAttribute('data-label', text)
+      el.classList.toggle('label-hidden', safePct < minVisible)
+    }
+
+    const fmtMs = (value) => {
+      const n = Number(value)
+      if (!Number.isFinite(n) || n < 0) return '-'
+      const totalSec = Math.floor(n / 1000)
+      const h = Math.floor(totalSec / 3600)
+      const m = Math.floor((totalSec % 3600) / 60)
+      const s = totalSec % 60
+      if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')
+      return m + ':' + String(s).padStart(2, '0')
+    }
+
+    function drawLine(points, color, maxY) {
+      if (points.length < 2) return ''
+      const w = 1000, h = 260
+      const step = w / Math.max(points.length - 1, 1)
+      let d = ''
+      for (let i = 0; i < points.length; i++) {
+        const x = i * step
+        const y = h - Math.min(h, (points[i] / Math.max(maxY, 1)) * h)
+        d += (i === 0 ? 'M' : 'L') + x.toFixed(2) + ',' + y.toFixed(2)
+      }
+      return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2.3" stroke-linecap="round"/>'
+    }
+
+    function drawArea(points, gradientId, maxY) {
+      if (points.length < 2) return ''
+      const w = 1000, h = 260
+      const step = w / Math.max(points.length - 1, 1)
+      let d = ''
+      for (let i = 0; i < points.length; i++) {
+        const x = i * step
+        const y = h - Math.min(h, (points[i] / Math.max(maxY, 1)) * h)
+        d += (i === 0 ? 'M' : 'L') + x.toFixed(2) + ',' + y.toFixed(2)
+      }
+      d += ' L 1000,260 L 0,260 Z'
+      return '<path d="' + d + '" fill="url(#' + gradientId + ')" opacity=".52"></path>'
+    }
+
+    function renderTrace() {
+      const a = history.map(x => x.masterRss)
+      const b = history.map(x => x.workersHeap)
+      const c = history.map(x => x.sourceHeap)
+      const maxY = Math.max(1, ...a, ...b, ...c)
+      const defs =
+        '<defs>' +
+        '<linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22d3ee" stop-opacity=".38"/><stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/></linearGradient>' +
+        '<linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b" stop-opacity=".30"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></linearGradient>' +
+        '<linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a3e635" stop-opacity=".28"/><stop offset="100%" stop-color="#a3e635" stop-opacity="0"/></linearGradient>' +
+        '</defs>'
+      traceSvg.innerHTML = [
+        defs,
+        drawArea(a, 'ga', maxY),
+        drawArea(b, 'gb', maxY),
+        drawArea(c, 'gc', maxY),
+        drawLine(a, '#22d3ee', maxY),
+        drawLine(b, '#f59e0b', maxY),
+        drawLine(c, '#a3e635', maxY)
+      ].join('')
+    }
+
+    function applyTab(tabName) {
+      currentTab = tabName || 'overview'
+      try { localStorage.setItem(TAB_STATE_KEY, currentTab) } catch {}
+
+      const buttons = tabs ? tabs.querySelectorAll('.tab') : []
+      for (const btn of buttons) {
+        const isActive = btn.getAttribute('data-tab') === currentTab
+        btn.classList.toggle('active', isActive)
+      }
+
+      const panels = document.querySelectorAll('.tab-panel')
+      for (const panel of panels) {
+        const tabAttr = String(panel.getAttribute('data-tab') || '')
+        const visible =
+          currentTab === 'overview' ||
+          tabAttr.split(',').map(x => x.trim()).includes(currentTab)
+        panel.classList.toggle('hidden', !visible)
+      }
+    }
+
+    function buildChartPoint(snapshot) {
+      const masterRss = Number(snapshot?.master?.memory?.rss || 0)
+      let workersHeap = 0
+      for (const w of (snapshot?.workers || [])) workersHeap += Number(w?.response?.memory?.heapUsed || 0)
+      let sourceHeap = 0
+      for (const s of (snapshot?.sourceWorkers || [])) sourceHeap += Number(s?.response?.memory?.heapUsed || 0)
+      return { masterRss, workersHeap, sourceHeap }
+    }
+
+    function setCardsFromPoint(point) {
+      mRss.textContent = mb(point?.masterRss || 0) + ' MB'
+      wHeap.textContent = mb(point?.workersHeap || 0) + ' MB'
+      sHeap.textContent = mb(point?.sourceHeap || 0) + ' MB'
+    }
+
+    function createBarRow(label, value, pct, tone = 'neutral') {
+      const width = Math.max(0, Math.min(100, Number(pct) || 0))
+      return (
+        '<div class="bar-row">' +
+          '<div class="bar-head"><span>' + label + '</span><span>' + value + '</span></div>' +
+          '<div class="bar-track"><i class="bar-fill tone-' + tone + '" style="width:' + width.toFixed(2) + '%"></i></div>' +
+        '</div>'
+      )
+    }
+
+    function makeMemoryPie(rss, heapUsed, external, arrayBuffers) {
+      const total = Math.max(Number(rss || 0), 1)
+      const heap = Math.max(0, Number(heapUsed || 0))
+      const extAb = Math.max(0, Number(external || 0) + Number(arrayBuffers || 0))
+      const heapPct = Math.max(0, Math.min(100, (heap / total) * 100))
+      const extPct = Math.max(0, Math.min(100 - heapPct, (extAb / total) * 100))
+      const otherPct = Math.max(0, 100 - heapPct - extPct)
+      return (
+        '<div class="mem-pie" style="--heap:' + heapPct.toFixed(2) + ';--ext:' + extPct.toFixed(2) + ';--other:' + otherPct.toFixed(2) + ';">' +
+          '<div class="mem-pie-center">' +
+            '<b>' + mb(rss) + '</b>' +
+            '<span>rss mb</span>' +
+          '</div>' +
+        '</div>'
+      )
+    }
+
+    function renderRuntimePressure(snapshot) {
+      if (!runtimePressure) return
+      const procs = flattenProcesses(snapshot)
+      let heapUsed = 0
+      let heapTotal = 0
+      let rss = 0
+      let external = 0
+      let arrayBuffers = 0
+      let players = 0
+
+      for (const p of procs) {
+        heapUsed += Number(p?.memory?.heapUsed || 0)
+        heapTotal += Number(p?.memory?.heapTotal || 0)
+        rss += Number(p?.memory?.rss || 0)
+        external += Number(p?.memory?.external || 0)
+        arrayBuffers += Number(p?.memory?.arrayBuffers || 0)
+      }
+      for (const w of (snapshot?.workers || [])) {
+        players += Number(w?.response?.workersContext?.playersCount || 0)
+      }
+
+      const heapRatio = heapTotal > 0 ? (heapUsed / heapTotal) * 100 : 0
+      const extRssRatio = rss > 0 ? ((external + arrayBuffers) / rss) * 100 : 0
+      const sourcePressure = (() => {
+        let used = 0
+        let total = 0
+        for (const s of (snapshot?.sourceWorkers || [])) {
+          used += Number(s?.response?.memory?.heapUsed || 0)
+          total += Number(s?.response?.memory?.heapTotal || 0)
+        }
+        return total > 0 ? (used / total) * 100 : 0
+      })()
+
+      if (playersActive) playersActive.textContent = String(players)
+      if (heapPressure) heapPressure.textContent = heapRatio.toFixed(1) + '%'
+
+      const html = [
+        createBarRow('Heap Used', mb(heapUsed) + ' MB', heapRatio, heapRatio > 85 ? 'bad' : heapRatio > 70 ? 'warn' : 'good'),
+        createBarRow('Ext+AB vs RSS', extRssRatio.toFixed(1) + '%', extRssRatio, extRssRatio > 55 ? 'bad' : extRssRatio > 35 ? 'warn' : 'good'),
+        createBarRow('Source Heap Pressure', sourcePressure.toFixed(1) + '%', sourcePressure, sourcePressure > 90 ? 'bad' : sourcePressure > 75 ? 'warn' : 'good'),
+        createBarRow('Players Active', String(players), Math.min(100, players * 4), 'neutral')
+      ].join('')
+      runtimePressure.innerHTML = html
+    }
+
+    function renderMemoryHero(snapshot) {
+      const procs = flattenProcesses(snapshot)
+      let used = 0
+      let allocated = 0
+      let rss = 0
+      let external = 0
+      let arrayBuffers = 0
+
+      for (const p of procs) {
+        used += Number(p?.memory?.heapUsed || 0)
+        allocated += Number(p?.memory?.heapTotal || 0)
+        rss += Number(p?.memory?.rss || 0)
+        external += Number(p?.memory?.external || 0)
+        arrayBuffers += Number(p?.memory?.arrayBuffers || 0)
+      }
+
+      const safeRss = Math.max(rss, 1)
+      const heapReservedFree = Math.max(0, allocated - used)
+      const trackedNative = Math.max(0, external + arrayBuffers)
+
+      // V8 heap spaces sum
+      let v8HeapTotal = 0
+      for (const p of procs) {
+        const spaces = p?.heapSpaces || p?.runtime?.heapSpaces || []
+        for (const s of spaces) {
+          v8HeapTotal += Number(s?.spaceSize || 0)
+        }
+      }
+      const v8Internal = Math.max(0, allocated - v8HeapTotal)
+
+      const unattributed = Math.max(0, rss - used - heapReservedFree - trackedNative)
+
+      const usedPct = Math.max(0, Math.min(100, (used / safeRss) * 100))
+      const heapFreePct = Math.max(0, Math.min(100, (heapReservedFree / safeRss) * 100))
+      const trackedNativePct = Math.max(0, Math.min(100, (trackedNative / safeRss) * 100))
+      const unattributedPct = Math.max(0, Math.min(100, (unattributed / safeRss) * 100))
+
+      const rssNorm = usedPct + heapFreePct + trackedNativePct + unattributedPct
+      const rssScale = rssNorm > 100 ? 100 / rssNorm : 1
+      const usedScaled = usedPct * rssScale
+      const heapFreeScaled = heapFreePct * rssScale
+      const trackedNativeScaled = trackedNativePct * rssScale
+      const unattributedScaled = unattributedPct * rssScale
+
+      if (memHeroUsedText) {
+        memHeroUsedText.textContent =
+          'RSS ' + mb(rss) + ' MB | Active ' + mb(used) + ' MB'
+      }
+
+      const hostMem = snapshot?.master?.runtime?.hostMemory || {}
+      const machineTotal = Number(hostMem.total || 0)
+      const machineFree = Number(hostMem.free || 0)
+      const machineTotalSafe = Math.max(machineTotal, 1)
+      const machineFreePct = machineTotal > 0 ? Math.max(0, Math.min(100, (machineFree / machineTotalSafe) * 100)) : 0
+      const machineRssPct = machineTotal > 0 ? Math.max(0, Math.min(100, (rss / machineTotalSafe) * 100)) : 0
+      const machineOtherPct = machineTotal > 0 ? Math.max(0, 100 - machineFreePct - machineRssPct) : 0
+      const machineOtherAbs = Math.max(0, machineTotal - machineFree - rss)
+
+      setSeg(memHeroUsed, usedScaled, used, 'Active')
+      setSeg(memHeroGap, heapFreeScaled, heapReservedFree, 'Reserved')
+      setSeg(memHeroOverhead, trackedNativeScaled, trackedNative, 'Native')
+      setSeg(memHeroUnattributed, unattributedScaled, unattributed, 'Other RSS')
+      setSeg(memHeroMachineRss, machineRssPct, rss, 'Rustlink', 22)
+      setSeg(memHeroMachineOther, machineOtherPct, machineOtherAbs, 'Other', 22)
+      setSeg(memHeroMachineFree, machineFreePct, machineFree, 'Free', 22)
+
+      if (memHeroUsedMetric) memHeroUsedMetric.textContent = fmtBytes(used) + ' · ' + usedPct.toFixed(1) + '%'
+      if (memHeroGapMetric) memHeroGapMetric.textContent = fmtBytes(heapReservedFree) + ' · ' + heapFreePct.toFixed(1) + '%'
+      if (memHeroNativeMetric) memHeroNativeMetric.textContent = fmtBytes(trackedNative) + ' · ' + trackedNativePct.toFixed(1) + '%'
+      if (memHeroOtherMetric) memHeroOtherMetric.textContent = fmtBytes(unattributed) + ' · ' + unattributedPct.toFixed(1) + '%'
+      if (memHeroMachineRssMetric) memHeroMachineRssMetric.textContent = fmtBytes(rss) + ' · ' + machineRssPct.toFixed(1) + '%'
+      if (memHeroMachineOtherMetric) memHeroMachineOtherMetric.textContent = fmtBytes(machineOtherAbs) + ' · ' + machineOtherPct.toFixed(1) + '%'
+      if (memHeroMachineFreeMetric) memHeroMachineFreeMetric.textContent = fmtBytes(machineFree) + ' · ' + machineFreePct.toFixed(1) + '%'
+
+      const v8InternalEl = document.getElementById('v8Internal')
+      if (v8InternalEl) v8InternalEl.textContent = fmtBytes(v8Internal) + ' · ' + ((v8Internal / Math.max(rss, 1)) * 100).toFixed(1) + '%'
+
+      const masterRss = Number(snapshot?.master?.memory?.rss || 0)
+      let workersRss = 0
+      for (const w of (snapshot?.workers || [])) workersRss += Number(w?.response?.memory?.rss || 0)
+      let sourceRss = 0
+      for (const s of (snapshot?.sourceWorkers || [])) sourceRss += Number(s?.response?.memory?.rss || 0)
+      const safeTotalRss = Math.max(rss, 1)
+      if (memHeroTotalMetric) memHeroTotalMetric.textContent = fmtBytes(rss) + ' · 100.0%'
+      if (memHeroMasterShare) memHeroMasterShare.textContent = fmtBytes(masterRss) + ' · ' + ((masterRss / safeTotalRss) * 100).toFixed(1) + '%'
+      if (memHeroWorkersShare) memHeroWorkersShare.textContent = fmtBytes(workersRss) + ' · ' + ((workersRss / safeTotalRss) * 100).toFixed(1) + '%'
+      if (memHeroSourceShare) memHeroSourceShare.textContent = fmtBytes(sourceRss) + ' · ' + ((sourceRss / safeTotalRss) * 100).toFixed(1) + '%'
+
+      if (memHeroAllocText) {
+        memHeroAllocText.textContent = machineTotal > 0
+          ? 'Total ' + mb(machineTotal) + ' MB | Free ' + mb(machineFree) + ' MB | Rustlink ' + machineRssPct.toFixed(1) + '%'
+          : 'Machine memory unavailable'
+      }
+    }
+
+    function renderNetPulse(snapshot) {
+      if (!netPulse || !netPulseSpeed || !netPulseMeta || !netPulseQuality) return
+
+      const reqs = snapshot?.master?.runtime?.trace?.requests || []
+      const connection = snapshot?.master?.runtime?.connection || null
+      const connectionMetrics = connection?.metrics || null
+      const connectionStatus = String(connection?.status || 'unknown').toLowerCase()
+      const now = Date.now()
+      let avgDuration = 0
+      let errorRate = 0
+      if (reqs.length > 0) {
+        let dur = 0
+        let err = 0
+        for (const r of reqs) {
+          dur += Number(r?.durationMs || 0)
+          if (Number(r?.status || 0) >= 400) err += 1
+        }
+        avgDuration = dur / reqs.length
+        errorRate = err / reqs.length
+      }
+
+      let reqRecent = 0
+      for (const r of reqs) {
+        const ts = Number(r?.ts || 0)
+        if (ts > 0 && now - ts <= 10000) reqRecent += 1
+      }
+      const currentRps = reqRecent / 10
+
+      let metricSpeed = Number(connectionMetrics?.speed?.bps || 0)
+      if (!(metricSpeed > 0)) {
+        const kbps = Number(connectionMetrics?.speed?.kbps || 0)
+        const mbps = Number(connectionMetrics?.speed?.mbps || 0)
+        if (kbps > 0) metricSpeed = (kbps * 1000) / 8
+        else if (mbps > 0) metricSpeed = (mbps * 1000 * 1000) / 8
+      }
+
+      let smoothSpeed = 0
+      let speedDelta = 0
+      if (metricSpeed > 0) {
+        smoothSpeed = netPulseLast.ts > 0 ? (netPulseLast.speed * 0.58 + metricSpeed * 0.42) : metricSpeed
+        speedDelta = smoothSpeed - Number(netPulseLast.speed || 0)
+        netPulseLast = { ts: now, downloaded: 0, speed: smoothSpeed }
+      } else {
+        let downloadedTotal = 0
+        for (const w of (snapshot?.workers || [])) {
+          const list = w?.response?.workersContext?.playersSummary || []
+          for (const p of list) {
+            downloadedTotal += Math.max(0, Number(p?.streamBytesDownloaded || 0))
+          }
+        }
+        const dt = Math.max(1, now - Number(netPulseLast.ts || 0))
+        const deltaBytes = Math.max(0, downloadedTotal - Number(netPulseLast.downloaded || 0))
+        const rawSpeed = netPulseLast.ts > 0 ? (deltaBytes * 1000) / dt : 0
+        smoothSpeed = netPulseLast.ts > 0 ? (netPulseLast.speed * 0.68 + rawSpeed * 0.32) : rawSpeed
+        speedDelta = smoothSpeed - Number(netPulseLast.speed || 0)
+        netPulseLast = { ts: now, downloaded: downloadedTotal, speed: smoothSpeed }
+      }
+
+      const latencyMs =
+        Number(connectionMetrics?.latencyMs || 0) ||
+        Number(connectionMetrics?.ping?.avgMs || 0) ||
+        avgDuration
+      const mbps = smoothSpeed > 0 ? (smoothSpeed * 8) / 1000 / 1000 : 0
+      const endpointName = String(connectionMetrics?.endpoint?.name || '-')
+      const pingAvgMs = Number(connectionMetrics?.ping?.avgMs || 0)
+      const pingLoss = Number(connectionMetrics?.ping?.packetLoss || 0)
+      const dnsOnline = connectionMetrics?.dns?.isOnline === true
+      const dnsHost = String(connectionMetrics?.dns?.host || '-')
+      const dnsLatency = Number(connectionMetrics?.dns?.latencyMs || 0)
+      const networkType = String(connectionMetrics?.network?.connectionType || 'unknown')
+      const networkIface = String(connectionMetrics?.network?.interfaceName || '-')
+      const networkIp = String(connectionMetrics?.network?.ipAddress || '-')
+
+      let tone = 'meh'
+      let quality = 'MEH'
+      if (connectionStatus === 'good') {
+        if (smoothSpeed >= 5 * 1024 * 1024 && latencyMs <= 120) {
+          tone = 'super'
+          quality = 'SUPER GOOD'
+        } else {
+          tone = 'good'
+          quality = 'GOOD'
+        }
+      } else if (connectionStatus === 'average') {
+        tone = 'meh'
+        quality = 'MEH'
+      } else if (connectionStatus === 'bad' || connectionStatus === 'disconnected') {
+        tone = 'bad'
+        quality = 'BAD'
+      } else {
+        if (smoothSpeed >= 4 * 1024 * 1024 && avgDuration <= 220 && errorRate < 0.03) {
+          tone = 'super'
+          quality = 'SUPER GOOD'
+        } else if (smoothSpeed >= 900 * 1024 && avgDuration <= 450 && errorRate < 0.06) {
+          tone = 'good'
+          quality = 'GOOD'
+        } else if (smoothSpeed >= 180 * 1024 && avgDuration <= 900 && errorRate < 0.10) {
+          tone = 'meh'
+          quality = 'MEH'
+        } else {
+          tone = 'bad'
+          quality = 'BAD'
+        }
+      }
+
+      netPulse.classList.remove('tone-super', 'tone-good', 'tone-meh', 'tone-bad')
+      netPulse.classList.add('tone-' + tone)
+      netPulseSpeed.textContent = fmtRate(smoothSpeed) + ' · ' + mbps.toFixed(2) + ' Mbps'
+      netPulseQuality.textContent = quality
+      netPulseMeta.textContent =
+        'Δ ' + (speedDelta >= 0 ? '+' : '-') + fmtRate(Math.abs(speedDelta)) +
+        ' · ' + currentRps.toFixed(1) + ' req/s · latency ' + latencyMs.toFixed(0) + 'ms'
+      if (netPulseEndpoint) {
+        netPulseEndpoint.textContent = 'endpoint ' + endpointName
+      }
+      if (netPulsePing) {
+        netPulsePing.textContent =
+          'ping ' + (pingAvgMs > 0 ? pingAvgMs.toFixed(0) + 'ms' : '-') + ' · loss ' + pingLoss.toFixed(0) + '%'
+      }
+      if (netPulseDns) {
+        netPulseDns.textContent =
+          'dns ' + (dnsOnline ? 'online' : 'offline') +
+          ' · ' + dnsHost +
+          (dnsLatency > 0 ? ' ' + dnsLatency.toFixed(0) + 'ms' : '')
+      }
+      if (netPulseNetwork) {
+        netPulseNetwork.textContent = networkType + ' · ' + networkIface + ' · ' + networkIp
+      }
+    }
+
+    function renderTrafficMix(snapshot) {
+      if (!trafficMix) return
+      const reqs = snapshot?.master?.runtime?.trace?.requests || []
+      const methods = new Map()
+      for (const r of reqs) {
+        const method = String(r?.method || 'OTHER')
+        methods.set(method, (methods.get(method) || 0) + 1)
+      }
+      const total = Math.max(1, reqs.length)
+      const ordered = Array.from(methods.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6)
+      if (ordered.length === 0) {
+        trafficMix.innerHTML = '<div class="item">No traffic data yet.</div>'
+        return
+      }
+      trafficMix.innerHTML = ordered
+        .map(([method, count], idx) => {
+          const pct = (count / total) * 100
+          const tone = idx === 0 ? 'good' : idx === 1 ? 'warn' : 'neutral'
+          return createBarRow(method, count + ' req', pct, tone)
+        })
+        .join('')
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STATE_KEY)
+        if (!raw) return null
+        const parsed = JSON.parse(raw)
+        return parsed && typeof parsed === 'object' ? parsed : null
+      } catch {
+        return null
+      }
+    }
+
+    function saveLocalState(snapshot, warnings, allocTop) {
+      try {
+        const warningEntries = Array.from(warningState.values())
+        const state = {
+          chartHistory: history.slice(-maxPoints),
+          lastSnapshot: snapshot || null,
+          lastWarnings: warnings || [],
+          warningHistory: warningEntries.slice(0, warningHistoryMax),
+          lastAllocTop: allocTop || null,
+          savedAt: Date.now()
+        }
+        localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(state))
+      } catch {}
+    }
+
+    function setList(el, rows, className = '', limit = 80) {
+      el.innerHTML = ''
+      if (!rows || rows.length === 0) {
+        const div = document.createElement('div')
+        div.className = 'item'
+        div.textContent = 'No data yet.'
+        el.appendChild(div)
+        return
+      }
+      const entries = typeof limit === 'number' && limit > 0 ? rows.slice(0, limit) : rows
+      for (const row of entries) {
+        const div = document.createElement('div')
+        div.className =
+          'item ' +
+          className +
+          ' ' +
+          (row.level === 'warn' ? 'warn' : '') +
+          ' ' +
+          (row.level === 'error' ? 'err' : '') +
+          ' ' +
+          (row.level === 'ok' ? 'ok' : '')
+        div.innerHTML = row.html || row.text || ''
+        el.appendChild(div)
+      }
+    }
+
+    function fmtTime(ts) {
+      if (!Number.isFinite(ts) || ts <= 0) return '-'
+      const d = new Date(ts)
+      return d.toLocaleTimeString()
+    }
+
+    function warningKey(w) {
+      return [
+        String(w?.type || 'trace'),
+        String(w?.kind || '-'),
+        String(w?.pid || '-'),
+        String(w?.message || 'unknown')
+      ].join('|')
+    }
+
+    function restoreWarningHistory(entries) {
+      if (!Array.isArray(entries)) return
+      warningState.clear()
+      for (const entry of entries.slice(0, warningHistoryMax)) {
+        if (!entry || typeof entry !== 'object') continue
+        const key = String(entry.key || '')
+        if (!key) continue
+        warningState.set(key, {
+          key,
+          type: String(entry.type || 'trace'),
+          kind: String(entry.kind || '-'),
+          pid: String(entry.pid || '-'),
+          message: String(entry.message || 'unknown'),
+          severity: entry.severity === 'error' ? 'error' : 'warn',
+          status: entry.status === 'resolved' ? 'resolved' : 'active',
+          firstSeenAt: Number(entry.firstSeenAt || Date.now()),
+          lastSeenAt: Number(entry.lastSeenAt || Date.now()),
+          resolvedAt:
+            entry.resolvedAt == null ? null : Number(entry.resolvedAt || Date.now())
+        })
+      }
+    }
+
+    function updateWarningHistory(currentWarnings) {
+      const now = Date.now()
+      const current = Array.isArray(currentWarnings) ? currentWarnings : []
+      const seen = new Set()
+
+      for (const w of current) {
+        const key = warningKey(w)
+        seen.add(key)
+        const existing = warningState.get(key)
+        const severity = w?.level === 'warn' ? 'warn' : 'error'
+
+        if (!existing) {
+          warningState.set(key, {
+            key,
+            type: String(w?.type || 'trace'),
+            kind: String(w?.kind || '-'),
+            pid: String(w?.pid || '-'),
+            message: String(w?.message || 'unknown'),
+            severity,
+            status: 'active',
+            firstSeenAt: now,
+            lastSeenAt: now,
+            resolvedAt: null
+          })
+          continue
+        }
+
+        existing.lastSeenAt = now
+        existing.severity = severity
+        if (existing.status === 'resolved') {
+          existing.status = 'active'
+          existing.resolvedAt = null
+        }
+      }
+
+      for (const entry of warningState.values()) {
+        if (entry.status === 'active' && !seen.has(entry.key)) {
+          entry.status = 'resolved'
+          entry.resolvedAt = now
+        }
+      }
+
+      const ordered = Array.from(warningState.values()).sort((a, b) => {
+        const ta = Math.max(a.lastSeenAt || 0, a.resolvedAt || 0)
+        const tb = Math.max(b.lastSeenAt || 0, b.resolvedAt || 0)
+        return tb - ta
+      })
+
+      warningState.clear()
+      for (const entry of ordered.slice(0, warningHistoryMax)) {
+        warningState.set(entry.key, entry)
+      }
+    }
+
+    function flattenProcesses(snapshot) {
+      const rows = []
+      if (snapshot?.master) {
+        rows.push({
+          type: 'master',
+          pid: snapshot.master.pid,
+          memory: snapshot.master.memory,
+          activeHandles: snapshot.master.runtime?.activeHandles || {},
+          activeResources: snapshot.master.runtime?.activeResources || {},
+          context: 'api + cluster orchestration'
+        })
+      }
+      for (const w of (snapshot?.workers || [])) {
+        const r = w?.response || {}
+        const workerError = w?.error || r?.error || null
+        rows.push({
+          type: 'worker',
+          pid: w.pid,
+          memory: r.memory,
+          activeHandles: r.activeHandles || {},
+          activeResources: r.activeResources || {},
+          context: workerError
+            ? ('ERROR: ' + workerError)
+            : (r.workersContext?.playersCount || 0) + ' players | ' + (r.workersContext?.activeStreams || 0) + ' streams',
+          error: workerError
+        })
+      }
+      for (const s of (snapshot?.sourceWorkers || [])) {
+        const r = s?.response || {}
+        const sourceError = s?.error || r?.error || null
+        rows.push({
+          type: 'sourceWorker',
+          pid: s.pid,
+          memory: r.memory,
+          activeHandles: r.activeHandles || {},
+          activeResources: r.activeResources || {},
+          context: sourceError
+            ? ('ERROR: ' + sourceError)
+            : 'activeChats=' + (r.sourceContext?.activeChats || 0),
+          error: sourceError
+        })
+      }
+      return rows
+    }
+
+    function renderProcessTable(snapshot) {
+      const rows = flattenProcesses(snapshot)
+      procTableBody.innerHTML = ''
+      for (const row of rows) {
+        const tr = document.createElement('tr')
+        const handles = Object.entries(row.activeHandles || {}).slice(0, 4).map(([k,v]) => k + ':' + v).join(', ')
+        const resources = Object.entries(row.activeResources || {}).slice(0, 4).map(([k,v]) => k + ':' + v).join(', ')
+        const heapUsed = mb(row.memory?.heapUsed)
+        const heapTotal = mb(row.memory?.heapTotal)
+        const rss = mb(row.memory?.rss)
+        const external = mb(row.memory?.external)
+        const arrayBuffers = mb(row.memory?.arrayBuffers)
+        const hasMemory = heapUsed !== '-' && heapTotal !== '-' && rss !== '-'
+        const contextClass = row.error ? 'muted' : ''
+        tr.innerHTML = [
+          '<td><span class="tag">'+row.type+'</span></td>',
+          '<td>'+ (row.pid || '-') +'</td>',
+          '<td>'+ (hasMemory ? (heapUsed + ' / ' + heapTotal + ' MB') : '-') +'</td>',
+          '<td>'+ (rss !== '-' ? (rss + ' MB') : '-') +'</td>',
+          '<td>'+ ((external !== '-' || arrayBuffers !== '-') ? (external + ' / ' + arrayBuffers + ' MB') : '-') +'</td>',
+          '<td>'+ (row.error ? '-' : (handles || '-')) +'</td>',
+          '<td>'+ (row.error ? '-' : (resources || '-')) +'</td>',
+          '<td class="' + contextClass + '">'+ (row.context || '-') +'</td>'
+        ].join('')
+        procTableBody.appendChild(tr)
+      }
+    }
+
+    function renderMemoryBreakdown(snapshot) {
+      const rows = flattenProcesses(snapshot)
+      const list = []
+      const totals = {
+        rss: 0,
+        heapUsed: 0,
+        heapTotal: 0,
+        external: 0,
+        arrayBuffers: 0
+      }
+
+      for (const row of rows) {
+        const mem = row.memory || {}
+        const rss = Number(mem.rss || 0)
+        const heapUsed = Number(mem.heapUsed || 0)
+        const heapTotal = Number(mem.heapTotal || 0)
+        const external = Number(mem.external || 0)
+        const arrayBuffers = Number(mem.arrayBuffers || 0)
+        const extRatio = rss > 0 ? (external + arrayBuffers) / rss : 0
+        const heapRatio = heapTotal > 0 ? heapUsed / heapTotal : 0
+
+        totals.rss += rss
+        totals.heapUsed += heapUsed
+        totals.heapTotal += heapTotal
+        totals.external += external
+        totals.arrayBuffers += arrayBuffers
+
+        list.push({
+          html:
+            '<div class="mem-card">' +
+              '<div class="mem-card-top">' +
+                '<div class="mem-id"><span class="tag">' + row.type + ' ' + (row.pid || '-') + '</span></div>' +
+                makeMemoryPie(rss, heapUsed, external, arrayBuffers) +
+              '</div>' +
+              '<div class="mem-metrics">' +
+                '<div class="mem-kv"><span>heap</span><b>' + mb(heapUsed) + ' / ' + mb(heapTotal) + ' MB</b></div>' +
+                '<div class="mem-kv"><span>ext/ab</span><b>' + mb(external) + ' / ' + mb(arrayBuffers) + ' MB</b></div>' +
+                '<div class="mem-kv"><span>heap pressure</span><b>' + safePct(heapRatio) + '</b></div>' +
+                '<div class="mem-kv"><span>ext+ab vs rss</span><b>' + safePct(extRatio) + '</b></div>' +
+              '</div>' +
+            '</div>'
+        })
+      }
+
+      const totalExtRatio =
+        totals.rss > 0 ? (totals.external + totals.arrayBuffers) / totals.rss : 0
+      const totalHeapRatio =
+        totals.heapTotal > 0 ? totals.heapUsed / totals.heapTotal : 0
+
+      list.unshift({
+        html:
+          '<div class="mem-card mem-total">' +
+            '<div class="mem-card-top">' +
+              '<div class="mem-id"><span class="tag">total footprint</span></div>' +
+              makeMemoryPie(totals.rss, totals.heapUsed, totals.external, totals.arrayBuffers) +
+            '</div>' +
+            '<div class="mem-metrics">' +
+              '<div class="mem-kv"><span>heap</span><b>' + mb(totals.heapUsed) + ' / ' + mb(totals.heapTotal) + ' MB</b></div>' +
+              '<div class="mem-kv"><span>ext/ab</span><b>' + mb(totals.external) + ' / ' + mb(totals.arrayBuffers) + ' MB</b></div>' +
+              '<div class="mem-kv"><span>heap pressure</span><b>' + safePct(totalHeapRatio) + '</b></div>' +
+              '<div class="mem-kv"><span>ext+ab vs rss</span><b>' + safePct(totalExtRatio) + '</b></div>' +
+            '</div>' +
+          '</div>'
+      })
+
+      setList(memBreakdown, list, 'mem', 0)
+    }
+
+    function renderTraceAnalytics(snapshot) {
+      const reqs = snapshot?.master?.runtime?.trace?.requests || []
+      const rows = []
+      const methods = new Map()
+      const statuses = new Map()
+      const reasons = new Map()
+      const paths = new Map()
+      const remotes = new Map()
+      let totalDuration = 0
+
+      for (const req of reqs) {
+        const method = String(req.method || 'UNKNOWN')
+        const status = String(req.status || '-')
+        const reason = String(req.reason || '-')
+        const path = String(req.path || '-')
+        const remote = String(req.remoteAddress || '-')
+        const dur = Number(req.durationMs || 0)
+
+        methods.set(method, (methods.get(method) || 0) + 1)
+        statuses.set(status, (statuses.get(status) || 0) + 1)
+        reasons.set(reason, (reasons.get(reason) || 0) + 1)
+        remotes.set(remote, (remotes.get(remote) || 0) + 1)
+        const prev = paths.get(path) || { count: 0, duration: 0 }
+        prev.count += 1
+        prev.duration += dur
+        paths.set(path, prev)
+        totalDuration += dur
+      }
+
+      const total = reqs.length
+      const avgDuration = total > 0 ? totalDuration / total : 0
+      const errorCount = Array.from(statuses.entries()).reduce(
+        (acc, [status, count]) => (Number(status) >= 400 ? acc + count : acc),
+        0
+      )
+      rows.push({
+        text:
+          '<span class="tag">requests ' + total + '</span>' +
+          '<span class="tag">errors ' + errorCount + '</span>' +
+          '<span class="tag">error rate ' + safePct(total > 0 ? errorCount / total : 0) + '</span>' +
+          '<span class="tag">avg ' + avgDuration.toFixed(1) + 'ms</span>'
+      })
+
+      const pushTop = (title, map, formatter) => {
+        const ordered = Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6)
+        if (ordered.length === 0) return
+        rows.push({ text: '<b>' + title + '</b>' })
+        for (const [k, v] of ordered) {
+          rows.push({ text: formatter(k, v) })
+        }
+      }
+
+      pushTop('Methods', methods, (k, v) => '<span class="tag">' + k + '</span><span class="muted">count ' + v + '</span>')
+      pushTop('Status', statuses, (k, v) => '<span class="tag">' + k + '</span><span class="muted">count ' + v + '</span>')
+      pushTop(
+        'Top Paths',
+        new Map(
+          Array.from(paths.entries())
+            .sort((a, b) => b[1].count - a[1].count)
+            .slice(0, 8)
+            .map(([path, data]) => [path, data.count])
+        ),
+        (k, v) => {
+          const info = paths.get(k) || { duration: 0, count: 1 }
+          const avg = info.duration / Math.max(1, info.count)
+          return (
+            '<div class="kv"><div class="k">path</div><div class="v"><b>' + k + '</b></div></div>' +
+            '<span class="tag">count ' + v + '</span>' +
+            '<span class="tag">avg ' + avg.toFixed(1) + 'ms</span>'
+          )
+        }
+      )
+      pushTop('Reasons', reasons, (k, v) => '<span class="tag">' + k + '</span><span class="muted">count ' + v + '</span>')
+      pushTop('Remote IP', remotes, (k, v) => '<span class="tag">' + k + '</span><span class="muted">count ' + v + '</span>')
+
+      setList(traceAnalytics, rows, '', 0)
+    }
+
+    function renderSocketFootprint(snapshot) {
+      const rows = flattenProcesses(snapshot)
+      const list = []
+      const totals = {
+        sockets: 0,
+        tlsSockets: 0,
+        tcpWrap: 0,
+        handles: 0,
+        resources: 0
+      }
+
+      for (const row of rows) {
+        const handles = row.activeHandles || {}
+        const resources = row.activeResources || {}
+        const sockets = Number(handles.Socket || 0)
+        const tlsSockets = Number(handles.TLSSocket || 0)
+        const tcpWrap = Number(resources.TCPSocketWrap || 0)
+        const handleCount = Object.values(handles).reduce((a, b) => a + Number(b || 0), 0)
+        const resourceCount = Object.values(resources).reduce((a, b) => a + Number(b || 0), 0)
+
+        totals.sockets += sockets
+        totals.tlsSockets += tlsSockets
+        totals.tcpWrap += tcpWrap
+        totals.handles += handleCount
+        totals.resources += resourceCount
+
+        list.push({
+          html:
+            '<div class="socket-card">' +
+              '<div class="socket-head"><span>' + row.type + ' ' + (row.pid || '-') + '</span><span>' + (sockets + tlsSockets) + ' sockets</span></div>' +
+              '<div class="chips">' +
+                '<span class="tag">socket ' + sockets + '</span>' +
+                '<span class="tag">tls ' + tlsSockets + '</span>' +
+                '<span class="tag">tcpWrap ' + tcpWrap + '</span>' +
+                '<span class="tag">handles ' + handleCount + '</span>' +
+                '<span class="tag">resources ' + resourceCount + '</span>' +
+              '</div>' +
+              '<div class="socket-meter"><i style="width:' + (Math.min(100, (sockets + tlsSockets) * 10)).toFixed(2) + '%"></i></div>' +
+            '</div>'
+        })
+      }
+
+      list.unshift({
+        html:
+          '<div class="socket-total">' +
+            '<div class="socket-head"><span>total footprint</span><span>' + (totals.sockets + totals.tlsSockets) + ' sockets</span></div>' +
+            '<div class="chips">' +
+              '<span class="tag">socket ' + totals.sockets + '</span>' +
+              '<span class="tag">tls ' + totals.tlsSockets + '</span>' +
+              '<span class="tag">tcpWrap ' + totals.tcpWrap + '</span>' +
+              '<span class="tag">handles ' + totals.handles + '</span>' +
+              '<span class="tag">resources ' + totals.resources + '</span>' +
+            '</div>' +
+          '</div>'
+      })
+
+      setList(socketFootprint, list, 'socket', 0)
+    }
+
+    function renderLeakSignals(snapshot) {
+      const rows = flattenProcesses(snapshot)
+      const list = []
+      const threshold = {
+        extRatio: 0.45,
+        heapRatio: 0.9,
+        newSpaceRatio: 0.6
+      }
+
+      for (const row of rows) {
+        const mem = row.memory || {}
+        const rss = Number(mem.rss || 0)
+        const heapUsed = Number(mem.heapUsed || 0)
+        const heapTotal = Number(mem.heapTotal || 0)
+        const external = Number(mem.external || 0)
+        const arrayBuffers = Number(mem.arrayBuffers || 0)
+        const extRatio = rss > 0 ? (external + arrayBuffers) / rss : 0
+        const heapRatio = heapTotal > 0 ? heapUsed / heapTotal : 0
+
+        const spaces =
+          row.type === 'master'
+            ? snapshot?.master?.heapSpaces || snapshot?.master?.runtime?.heapSpaces || []
+            : row.type === 'worker'
+              ? (snapshot?.workers || []).find((w) => Number(w.pid) === Number(row.pid))?.response?.heapSpaces || []
+              : (snapshot?.sourceWorkers || []).find((s) => Number(s.pid) === Number(row.pid))?.response?.heapSpaces || []
+        const newSpace = (spaces || []).find((s) => String(s.spaceName || '') === 'new_space') || null
+        const newSpaceRatio =
+          Number(newSpace?.spaceSize || 0) > 0
+            ? Number(newSpace?.spaceUsedSize || 0) / Number(newSpace?.spaceSize || 0)
+            : 0
+
+        const flags = []
+        if (extRatio >= threshold.extRatio) flags.push('ext/rss high')
+        if (heapRatio >= threshold.heapRatio) flags.push('heap pressure')
+        if (newSpaceRatio >= threshold.newSpaceRatio && Number(newSpace?.spaceSize || 0) >= 8 * 1024 * 1024) flags.push('new_space churn')
+        if (flags.length === 0) continue
+
+        list.push({
+          level: 'warn',
+          text:
+            '<span class="tag">' + row.type + ' ' + (row.pid || '-') + '</span>' +
+            flags.map((flag) => '<span class="tag">' + flag + '</span>').join('') +
+            '<div class="muted">heap ' + safePct(heapRatio) + ' | ext/rss ' + safePct(extRatio) + ' | new_space ' + safePct(newSpaceRatio) + '</div>'
+        })
+      }
+
+      if (list.length === 0) {
+        setList(leakSignals, [{ level: 'ok', text: 'No high-risk retention signals in current snapshot.' }], '', 0)
+        return
+      }
+      setList(leakSignals, list, '', 0)
+    }
+
+    function renderV8Spaces(snapshot) {
+      const rows = []
+      const pushSpaces = (owner, spaces) => {
+        for (const s of (spaces || [])) {
+          const used = Number(s.spaceUsedSize || 0)
+          const size = Number(s.spaceSize || 0)
+          const ratio = size > 0 ? used / size : 0
+          rows.push({
+            text:
+              '<span class="tag">' + owner + '</span>' +
+              '<span class="tag">' + (s.spaceName || '-') + '</span>' +
+              '<span class="tag">' + safePct(ratio) + '</span>' +
+              '<div class="muted">used ' + mb(used) + ' MB / size ' + mb(size) + ' MB</div>'
+          })
+        }
+      }
+      pushSpaces('master', snapshot?.master?.heapSpaces || snapshot?.master?.runtime?.heapSpaces)
+      for (const w of (snapshot?.workers || [])) pushSpaces('worker ' + (w.pid || '-'), w?.response?.heapSpaces)
+      for (const s of (snapshot?.sourceWorkers || [])) pushSpaces('source ' + (s.pid || '-'), s?.response?.heapSpaces)
+      setList(v8Spaces, rows, '', 0)
+    }
+
+    function renderCaches(snapshot) {
+      const rows = []
+      const masterMaps = snapshot?.master?.runtime?.mapSizes || {}
+      if (masterMaps && typeof masterMaps === 'object') {
+        for (const [k, v] of Object.entries(masterMaps)) {
+          rows.push({ text: '<span class="tag">master</span><b>' + k + '</b> <span class="muted">' + String(v) + '</span>' })
+        }
+      }
+
+      for (const w of (snapshot?.workers || [])) {
+        const mapSizes = w?.response?.workersContext?.mapSizes || {}
+        for (const [k, v] of Object.entries(mapSizes)) {
+          rows.push({
+            text:
+              '<span class="tag">worker ' + (w.pid || '-') + '</span><b>' + k + '</b> <span class="muted">' + String(v) + '</span>'
+          })
+        }
+      }
+
+      const sourceCtx = snapshot?.master?.runtime?.sourceContext || {}
+      if (sourceCtx && typeof sourceCtx === 'object') {
+        if (sourceCtx.pendingRequests != null) {
+          rows.push({ text: '<span class="tag">source mgr</span><b>pendingRequests</b> <span class="muted">' + String(sourceCtx.pendingRequests) + '</span>' })
+        }
+      }
+
+      setList(caches, rows, '', 0)
+    }
+
+    function renderStreamLifecycle(snapshot) {
+      const rows = []
+      for (const w of (snapshot?.workers || [])) {
+        const life = w?.response?.workersContext?.streamLifecycle
+        if (!life) continue
+        rows.push({
+          text:
+            '<span class="tag">worker ' + (w.pid || '-') + '</span>' +
+            '<span class="tag">created ' + (life.created || 0) + '</span>' +
+            '<span class="tag">ended ' + (life.ended || 0) + '</span>' +
+            '<span class="tag">errored ' + (life.errored || 0) + '</span>' +
+            '<span class="tag">cancelled ' + (life.cancelled || 0) + '</span>' +
+            '<span class="tag">cleaned ' + (life.cleaned || 0) + '</span>'
+        })
+      }
+      setList(streamLife, rows, '', 0)
+    }
+
+    function renderBufferPool(snapshot) {
+      const rows = []
+      for (const w of (snapshot?.workers || [])) {
+        const bp = w?.response?.workersContext?.bufferPool
+        if (!bp) continue
+        
+        const rejectionRate = (bp.releaseCalls || 0) > 0 
+          ? ((bp.rejectedReleases || 0) / bp.releaseCalls * 100).toFixed(1)
+          : '0.0'
+        const rejectionLevel = parseFloat(rejectionRate) > 30 ? 'warn' : 
+                               parseFloat(rejectionRate) > 10 ? 'neutral' : 'ok'
+        
+        rows.push({
+          text:
+            '<span class="tag">worker ' + (w.pid || '-') + '</span>' +
+            '<span class="tag">total ' + mb(bp.totalBytes) + 'MB</span>' +
+            '<span class="tag">high ' + mb(bp.highWaterBytes) + 'MB</span>' +
+            '<span class="tag">buckets ' + (bp.buckets || 0) + '</span>' +
+            '<span class="tag">reuse ' + safePct(bp.reuseRatio || 0) + '</span>'
+        })
+        rows.push({
+          text:
+            '<span class="tag">acquire ' + (bp.acquireCalls || 0) + '</span>' +
+            '<span class="tag">new ' + (bp.newAllocs || 0) + '</span>' +
+            '<span class="tag">hits ' + (bp.reuseHits || 0) + '</span>' +
+            '<span class="tag">release ' + (bp.releaseCalls || 0) + '</span>' +
+            '<span class="tag ' + rejectionLevel + '">reject ' + (bp.rejectedReleases || 0) + ' (' + rejectionRate + '%)</span>'
+        })
+        for (const bucket of (bp.topBuckets || []).slice(0, 10)) {
+          rows.push({
+            text:
+              '<span class="tag">bucket</span>' +
+              '<span class="tag">' + (bucket.size || 0) + ' bytes</span>' +
+              '<span class="tag">count ' + (bucket.count || 0) + '</span>' +
+              '<span class="muted">bytes ' + mb(bucket.bytes || 0) + ' MB</span>'
+          })
+        }
+      }
+      setList(bufferPool, rows, '', 0)
+    }
+
+    function renderDemux(snapshot) {
+      const rows = []
+      for (const w of (snapshot?.workers || [])) {
+        const d = w?.response?.workersContext?.demuxers?.webmOpus
+        if (!d) continue
+        rows.push({
+          text:
+            '<span class="tag">worker ' + (w.pid || '-') + '</span>' +
+            '<span class="tag">active ' + (d.active || 0) + '</span>' +
+            '<span class="tag">chunksIn ' + (d.chunksIn || 0) + '</span>' +
+            '<span class="tag">bytesIn ' + mb(d.bytesIn || 0) + 'MB</span>' +
+            '<span class="tag">packetsOut ' + (d.packetsOut || 0) + '</span>' +
+            '<span class="tag">out ' + mb(d.packetBytesOut || 0) + 'MB</span>' +
+            '<span class="tag">ringPeak ' + mb(d.ringPeakBytes || 0) + 'MB</span>'
+        })
+      }
+      setList(demux, rows, '', 0)
+    }
+
+    function renderDebugInternals(snapshot) {
+      const rows = []
+      
+      for (const w of (snapshot?.workers || [])) {
+        const dbg = w?.response?.debugInternals
+        if (!dbg) continue
+        const pid = w.pid || '-'
+        
+        if (dbg.sourceManager) {
+          const sm = dbg.sourceManager
+          rows.push({
+            text: '<span class="tag">worker ' + pid + '</span><b>SourceManager</b>' +
+              '<span class="tag">sources: ' + (sm.enabledSources?.length || 0) + '</span>' +
+              '<span class="tag">sourceMap: ' + (sm.sourceMapSize ?? '-') + '</span>' +
+              '<span class="tag">searchAlias: ' + (sm.searchAliasMapSize ?? '-') + '</span>' +
+              '<span class="tag">patterns: ' + (sm.patternMapLength ?? '-') + '</span>'
+          })
+        }
+        
+        if (dbg.trackCache) {
+          const tc = dbg.trackCache
+          rows.push({
+            text: '<span class="tag">worker ' + pid + '</span><b>TrackCache</b>' +
+              '<span class="tag">entries: ' + (tc.size ?? '-') + '</span>' +
+              '<span class="tag">max: ' + (tc.maxEntries ?? '-') + '</span>'
+          })
+        }
+        
+        if (dbg.credentials) {
+          const cr = dbg.credentials
+          rows.push({
+            text: '<span class="tag">worker ' + pid + '</span><b>Credentials</b>' +
+              '<span class="tag">entries: ' + (cr.totalEntries ?? '-') + '</span>' +
+              '<span class="tag">expired: ' + (cr.expiredEntries ?? '-') + '</span>'
+          })
+        }
+        
+        if (dbg.connection) {
+          const cn = dbg.connection
+          rows.push({
+            text: '<span class="tag">worker ' + pid + '</span><b>ConnectionManager</b>' +
+              '<span class="tag">status: ' + (cn.status ?? '-') + '</span>' +
+              '<span class="tag">checking: ' + (cn.isChecking ?? '-') + '</span>' +
+              '<span class="tag">interval: ' + (cn.hasInterval ? 'yes' : 'no') + '</span>'
+          })
+        }
+        
+        if (dbg.extensions) {
+          const ex = dbg.extensions
+          rows.push({
+            text: '<span class="tag">worker ' + pid + '</span><b>Extensions</b>' +
+              '<span class="tag">workerInterceptors: ' + (ex.workerInterceptors || 0) + '</span>' +
+              '<span class="tag">audioInterceptors: ' + (ex.audioInterceptors || 0) + '</span>' +
+              '<span class="tag">customFilters: ' + (ex.customFilters || 0) + '</span>' +
+              (ex.customFilterNames?.length ? '<span class="muted">[' + ex.customFilterNames.join(', ') + ']</span>' : '')
+          })
+        }
+        
+        if (dbg.httpAgents) {
+          const ha = dbg.httpAgents
+          rows.push({
+            text: '<span class="tag">worker ' + pid + '</span><b>HTTP Agents</b>' +
+              '<span class="tag">http sockets: ' + (ha.http?.sockets ?? '-') + '</span>' +
+              '<span class="tag">http requests: ' + (ha.http?.requests ?? '-') + '</span>' +
+              '<span class="tag">https sockets: ' + (ha.https?.sockets ?? '-') + '</span>' +
+              '<span class="tag">https requests: ' + (ha.https?.requests ?? '-') + '</span>'
+          })
+        }
+      }
+      
+      for (const s of (snapshot?.sourceWorkers || [])) {
+        const dbg = s?.response?.debugInternals
+        if (!dbg) continue
+        const pid = s.pid || '-'
+        
+        if (dbg.sourceManager) {
+          const sm = dbg.sourceManager
+          rows.push({
+            text: '<span class="tag">source ' + pid + '</span><b>SourceManager</b>' +
+              '<span class="tag">sources: ' + (sm.enabledSources?.length || 0) + '</span>' +
+              '<span class="tag">sourceMap: ' + (sm.sourceMapSize ?? '-') + '</span>' +
+              '<span class="tag">searchAlias: ' + (sm.searchAliasMapSize ?? '-') + '</span>' +
+              '<span class="tag">patterns: ' + (sm.patternMapLength ?? '-') + '</span>'
+          })
+        }
+        
+        if (dbg.trackCache) {
+          const tc = dbg.trackCache
+          rows.push({
+            text: '<span class="tag">source ' + pid + '</span><b>TrackCache</b>' +
+              '<span class="tag">entries: ' + (tc.size ?? '-') + '</span>' +
+              '<span class="tag">max: ' + (tc.maxEntries ?? '-') + '</span>'
+          })
+        }
+        
+        if (dbg.credentials) {
+          const cr = dbg.credentials
+          rows.push({
+            text: '<span class="tag">source ' + pid + '</span><b>Credentials</b>' +
+              '<span class="tag">entries: ' + (cr.totalEntries ?? '-') + '</span>' +
+              '<span class="tag">expired: ' + (cr.expiredEntries ?? '-') + '</span>'
+          })
+        }
+        
+        if (dbg.httpAgents) {
+          const ha = dbg.httpAgents
+          rows.push({
+            text: '<span class="tag">source ' + pid + '</span><b>HTTP Agents</b>' +
+              '<span class="tag">http sockets: ' + (ha.http?.sockets ?? '-') + '</span>' +
+              '<span class="tag">http requests: ' + (ha.http?.requests ?? '-') + '</span>' +
+              '<span class="tag">https sockets: ' + (ha.https?.sockets ?? '-') + '</span>' +
+              '<span class="tag">https requests: ' + (ha.https?.requests ?? '-') + '</span>'
+          })
+        }
+      }
+      
+      setList(debugInternals, rows, '', 0)
+    }
+
+    function renderIpcTraffic(snapshot) {
+      const rows = []
+      const fmtBytes = (n) => {
+        if (n < 1024) return n + ' B'
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB'
+        return (n / 1024 / 1024).toFixed(2) + ' MB'
+      }
+      
+      for (const w of (snapshot?.workers || [])) {
+        const ipc = w?.response?.debugInternals?.ipcTracker
+        if (!ipc) continue
+        const pid = w.pid || '-'
+        
+        rows.push({
+          text: '<b>Worker ' + pid + ' - Sent</b>',
+          level: 'ok'
+        })
+        
+        const sentSorted = (ipc.sent || []).slice(0, 10)
+        for (const s of sentSorted) {
+          rows.push({
+            text: '<span class="tag">' + s.type + '</span>' +
+              '<span class="tag">count: ' + s.count + '</span>' +
+              '<span class="tag">total: ' + fmtBytes(s.totalBytes) + '</span>' +
+              '<span class="tag">avg: ' + fmtBytes(s.avgBytes) + '</span>' +
+              '<span class="tag">max: ' + fmtBytes(s.maxBytes) + '</span>'
+          })
+        }
+        
+        rows.push({
+          text: '<b>Worker ' + pid + ' - Received</b>',
+          level: 'ok'
+        })
+        
+        const recvSorted = (ipc.received || []).slice(0, 10)
+        for (const r of recvSorted) {
+          rows.push({
+            text: '<span class="tag">' + r.type + '</span>' +
+              '<span class="tag">count: ' + r.count + '</span>' +
+              '<span class="tag">total: ' + fmtBytes(r.totalBytes) + '</span>' +
+              '<span class="tag">avg: ' + fmtBytes(r.avgBytes) + '</span>' +
+              '<span class="tag">max: ' + fmtBytes(r.maxBytes) + '</span>'
+          })
+        }
+      }
+      
+      if (rows.length === 0) {
+        rows.push({ text: 'No IPC traffic data yet.' })
+      }
+      
+      setList(ipcTraffic, rows, '', 0)
+    }
+
+    function renderOrigins(snapshot) {
+      const rows = []
+      for (const w of (snapshot?.workers || [])) {
+        const list = w?.response?.workersContext?.playersSummary || []
+        for (const p of list) {
+          const status = String(p.status || (p.isPaused ? 'paused' : 'working'))
+          const safeStatus = status.toLowerCase().replace(/[^a-z0-9_-]+/g, '')
+          const hasTrack = !!p?.title || !!p?.uri
+          const progressPct =
+            Number.isFinite(Number(p.progressPercent)) && Number(p.progressPercent) >= 0
+              ? Math.max(0, Math.min(100, Number(p.progressPercent)))
+              : 0
+          const hasDuration = Number(p.duration || 0) > 0
+          const artwork = p.artworkUrl
+            ? '<img class="track-art" src="' + p.artworkUrl + '" alt="artwork" loading="lazy" referrerpolicy="no-referrer" />'
+            : '<div class="track-art"></div>'
+          const redirectPayload = JSON.stringify({
+            guildId: p.guildId || null,
+            uri: p.uri || null,
+            title: p.title || null,
+            author: p.author || null,
+            source: p.sourceName || null,
+            protocol: p.protocol || null,
+            position: Number(p.position || 0),
+            duration: Number(p.duration || 0),
+            seekable: Boolean(p.isSeekable)
+          }).replace(/"/g, '&quot;')
+          const streamHostUrl =
+            p.streamUrlHost && p.streamUrlHost !== '-'
+              ? 'https://' +
+                String(p.streamUrlHost)
+                  .replace('https://', '')
+                  .replace('http://', '')
+              : ''
+          const progressLabel =
+            fmtMs(p.position) + ' / ' + fmtMs(p.duration) +
+            (hasDuration ? (' (' + fmtMs(p.remaining) + ' left)') : '')
+          const quality =
+            (p.codec || '-') + ' · ' + (p.container || '-') + ' · ' + (p.formatLabel || p.format || '-')
+          const totalBytes = Math.max(0, Number(p.streamBytesTotal || 0))
+          const downloadedBytes = Math.max(0, Math.min(totalBytes || Infinity, Number(p.streamBytesDownloaded || 0)))
+          const decodedBytes = Math.max(0, Math.min(downloadedBytes, Number(p.streamBytesDecoded || 0)))
+          const missingBytes = totalBytes > 0 ? Math.max(0, totalBytes - downloadedBytes) : 0
+          const decodedPct = totalBytes > 0 ? (decodedBytes / totalBytes) * 100 : 0
+          const downloadedOnlyPct = totalBytes > 0 ? Math.max(0, ((downloadedBytes - decodedBytes) / totalBytes) * 100) : 0
+          const missingPct = totalBytes > 0 ? Math.max(0, (missingBytes / totalBytes) * 100) : 0
+          const bufferWidget = totalBytes > 0
+            ? (
+              '<div class="stream-buffer">' +
+                '<div class="stream-buffer-head">' +
+                  '<span>stream buffer</span>' +
+                  '<span>' + fmtBytes(downloadedBytes) + ' / ' + fmtBytes(totalBytes) + '</span>' +
+                '</div>' +
+                '<div class="stream-buffer-bar">' +
+                  '<i class="seg-decoded" style="width:' + decodedPct.toFixed(2) + '%"></i>' +
+                  '<i class="seg-downloaded" style="width:' + downloadedOnlyPct.toFixed(2) + '%"></i>' +
+                  '<i class="seg-missing" style="width:' + missingPct.toFixed(2) + '%"></i>' +
+                '</div>' +
+                '<div class="stream-buffer-legend">' +
+                  '<span><i class="dot decoded"></i>decoded ' + fmtBytes(decodedBytes) + '</span>' +
+                  '<span><i class="dot downloaded"></i>downloaded ' + fmtBytes(Math.max(0, downloadedBytes - decodedBytes)) + '</span>' +
+                  '<span><i class="dot missing"></i>missing ' + fmtBytes(missingBytes) + '</span>' +
+                '</div>' +
+              '</div>'
+            )
+            : ''
+          if (!hasTrack || safeStatus === 'idle') {
+            rows.push({
+              text:
+                '<div class="track-card track-card-idle">' +
+                  '<div class="track-idle-top">' +
+                    '<div class="track-idle-icon">zzz</div>' +
+                    '<div class="stack">' +
+                      '<div class="track-idle-title">Player Sleeping</div>' +
+                      '<div class="track-idle-sub">No active track on worker ' + (w.pid || '-') + '</div>' +
+                      '<div class="track-idle-meta"><span class="tag">guild ' + (p.guildId || '-') + '</span><span class="tag">worker ' + (w.pid || '-') + '</span></div>' +
+                    '</div>' +
+                    '<span class="status status-idle">idle</span>' +
+                  '</div>' +
+                '</div>'
+            })
+            continue
+          }
+          rows.push({
+            text:
+              '<div class="track-card track-card-v2">' +
+                '<div class="track-top">' +
+                  artwork +
+                  '<div class="track-main">' +
+                    '<div class="track-main-top">' +
+                      '<div class="chips">' +
+                        '<span class="tag">worker ' + (w.pid || '-') + '</span>' +
+                        '<span class="tag">guild '+ (p.guildId || '-') +'</span>' +
+                        '<span class="tag">'+ (p.sourceName || 'unknown') +'</span>' +
+                        '<span class="tag">'+ (p.protocol || '-') +'</span>' +
+                      '</div>' +
+                      '<span class="status status-' + safeStatus + '">' + status + '</span>' +
+                    '</div>' +
+                    '<div class="track-title">' + (p.title || '(no title)') + '</div>' +
+                    '<div class="track-subtitle">' + (p.author || '-') + '</div>' +
+                    '<div class="track-time"><span>position</span><span>' + progressLabel + '</span></div>' +
+                    '<div class="progress"><i style="width:' + progressPct.toFixed(2) + '%"></i></div>' +
+                    bufferWidget +
+                    '<div class="track-controls">' +
+                      (p.uri ? ('<a class="mini-btn" href="' + String(p.uri).replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer">open</a>') : '') +
+                      (p.artworkUrl ? ('<a class="mini-btn" href="' + String(p.artworkUrl).replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer">artwork</a>') : '') +
+                      (streamHostUrl ? ('<a class="mini-btn" href="' + streamHostUrl.replace(/"/g, '&quot;') + '" target="_blank" rel="noopener noreferrer">stream host</a>') : '') +
+                      '<button class="mini-btn" data-copy-kind="url" data-copy="' + String(p.uri || '').replace(/"/g, '&quot;') + '">copy url</button>' +
+                      '<button class="mini-btn" data-copy-kind="title" data-copy="' + String(p.title || '').replace(/"/g, '&quot;') + '">copy title</button>' +
+                      '<button class="mini-btn" data-copy-kind="author" data-copy="' + String(p.author || '').replace(/"/g, '&quot;') + '">copy author</button>' +
+                      '<button class="mini-btn" data-copy-kind="guild" data-copy="' + String(p.guildId || '').replace(/"/g, '&quot;') + '">copy guild</button>' +
+                      '<button class="mini-btn" data-copy-kind="payload" data-copy="' + redirectPayload + '">copy payload</button>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="track-grid">' +
+                  '<div class="track-kv"><span>uri</span><b>' + (p.uri || '(no uri)') + '</b></div>' +
+                  '<div class="track-kv"><span>uri host</span><b>' + (p.uriHost || '-') + '</b></div>' +
+                  '<div class="track-kv"><span>stream host</span><b>' + (p.streamUrlHost || '-') + '</b></div>' +
+                  '<div class="track-kv"><span>quality</span><b>' + quality + '</b></div>' +
+                '</div>' +
+                '<div class="chips track-tech">' +
+                  '<span class="tag">stream ' + (p.isStream ? 'yes' : 'no') + '</span>' +
+                  '<span class="tag">seekable ' + (p.isSeekable ? 'yes' : 'no') + '</span>' +
+                  '<span class="tag">ping ' + (Number.isFinite(Number(p.ping)) ? Number(p.ping).toFixed(0) : '-') + 'ms</span>' +
+                '</div>' +
+              '</div>'
+          })
+        }
+      }
+      setList(origins, rows)
+    }
+
+    function renderGroups(snapshot) {
+      const bySource = new Map()
+      const byProtocol = new Map()
+      const byPair = new Map()
+      const byStatus = new Map()
+      let totalPlayers = 0
+
+      for (const w of (snapshot?.workers || [])) {
+        const list = w?.response?.workersContext?.playersSummary || []
+        for (const p of list) {
+          const source = p.sourceName || 'unknown'
+          const protocol = p.protocol || 'unknown'
+          const status = String(p.status || (p.isPaused ? 'paused' : 'working'))
+          bySource.set(source, (bySource.get(source) || 0) + 1)
+          byProtocol.set(protocol, (byProtocol.get(protocol) || 0) + 1)
+          byStatus.set(status, (byStatus.get(status) || 0) + 1)
+          const pair = source + '|' + protocol
+          byPair.set(pair, (byPair.get(pair) || 0) + 1)
+          totalPlayers += 1
+        }
+      }
+
+      const renderDist = (title, map, formatter) => {
+        const ordered = Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8)
+        const lines = ordered.map(([k, v], idx) => {
+          const pct = totalPlayers > 0 ? (v / totalPlayers) * 100 : 0
+          const tone = idx === 0 ? 'tone-good' : idx === 1 ? 'tone-warn' : 'tone-neutral'
+          return (
+            '<div class="group-line">' +
+              '<div class="group-head"><span>' + formatter(k) + '</span><span>' + v + ' · ' + pct.toFixed(1) + '%</span></div>' +
+              '<div class="group-meter"><i class="' + tone + '" style="width:' + pct.toFixed(2) + '%"></i></div>' +
+            '</div>'
+          )
+        }).join('')
+
+        return (
+          '<div class="group-card">' +
+            '<div class="group-title">' + title + '</div>' +
+            (lines || '<div class="muted">No data</div>') +
+          '</div>'
+        )
+      }
+
+      const topPairs = new Map(Array.from(byPair.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8))
+      const rows = [{
+        html:
+          '<div class="chips group-summary">' +
+            '<span class="tag">players ' + totalPlayers + '</span>' +
+            '<span class="tag">sources ' + bySource.size + '</span>' +
+            '<span class="tag">protocols ' + byProtocol.size + '</span>' +
+            '<span class="tag">pairs ' + byPair.size + '</span>' +
+          '</div>'
+      }]
+
+      rows.push({
+        html:
+          '<div class="groups-grid groups-grid-v2">' +
+            renderDist('Sources', bySource, (k) => k) +
+            renderDist('Protocols', byProtocol, (k) => k) +
+            renderDist('Player Status', byStatus, (k) => k) +
+            renderDist('Top Source/Protocol Pairs', topPairs, (k) => {
+              const [source, protocol] = k.split('|')
+              return source + ' / ' + protocol
+            }) +
+          '</div>'
+      })
+      setList(groups, rows)
+    }
+
+    function renderWarnings(list) {
+      updateWarningHistory(list || [])
+
+      const entries = Array.from(warningState.values()).sort((a, b) => {
+        const ta = Math.max(a.lastSeenAt || 0, a.resolvedAt || 0)
+        const tb = Math.max(b.lastSeenAt || 0, b.resolvedAt || 0)
+        return tb - ta
+      })
+
+      const rows = entries.map((w) => {
+        const level =
+          w.status === 'resolved'
+            ? 'ok'
+            : w.severity === 'error'
+              ? 'error'
+              : 'warn'
+        const statusText = w.status === 'resolved' ? 'resolved' : 'active'
+        const timeText =
+          w.status === 'resolved'
+            ? 'resolved at ' + fmtTime(w.resolvedAt)
+            : 'last seen ' + fmtTime(w.lastSeenAt)
+        return {
+          level,
+          text:
+            '<div class="chips">' +
+              '<span class="tag">' + w.type + '</span>' +
+              '<span class="tag">' + w.kind + '</span>' +
+              '<span class="tag">pid ' + w.pid + '</span>' +
+              '<span class="tag">' + statusText + '</span>' +
+            '</div>' +
+            '<div><b>' + w.message + '</b></div>' +
+            '<div class="muted">first seen ' + fmtTime(w.firstSeenAt) + ' | ' + timeText + '</div>'
+        }
+      })
+
+      const activeCount = entries.filter((w) => w.status === 'active').length
+      warnCount.textContent = String(activeCount)
+      setList(warns, rows, '', 200)
+    }
+
+    function renderRequests(snapshot) {
+      const reqs = snapshot?.master?.runtime?.trace?.requests || []
+      traceCount.textContent = String(reqs.length)
+      const rows = reqs.slice(-40).reverse().map((r) => ({
+        level: Number(r.status) >= 400 ? 'error' : '',
+        html:
+          '<div class="chips">' +
+            '<span class="tag">'+ (r.method || '-') +'</span>' +
+            '<span class="tag">'+ (r.status || '-') +'</span>' +
+            '<span class="tag">'+ (r.durationMs || 0) +'ms</span>' +
+          '</div>' +
+          '<div class="path-line">'+ (r.path || '-') +'</div>' +
+          '<div class="meta-line">'+ (r.remoteAddress || '-') +' | reason=' + (r.reason || '-') +'</div>',
+        text:
+          '<div class="stack">' +
+            '<div class="chips">' +
+              '<span class="tag">'+ (r.method || '-') +'</span>' +
+              '<span class="tag">'+ (r.status || '-') +'</span>' +
+              '<span class="tag">'+ (r.durationMs || 0) +'ms</span>' +
+            '</div>' +
+            '<div class="kv"><div class="k">path</div><div class="v"><b>'+ (r.path || '-') +'</b></div></div>' +
+            '<div class="kv"><div class="k">remote</div><div class="v">'+ (r.remoteAddress || '-') +'</div></div>' +
+            '<div class="kv"><div class="k">reason</div><div class="v">'+ (r.reason || '-') +'</div></div>' +
+          '</div>'
+      }))
+      setList(requests, rows, 'net', 120)
+
+      const now = Date.now()
+      for (const r of reqs.slice(-20)) {
+        if (r.ts) reqTs.push(Number(r.ts))
+      }
+      while (reqTs.length && now - reqTs[0] > 10000) reqTs.shift()
+      rps.textContent = (reqTs.length / 10).toFixed(1)
+    }
+
+    function renderEvents(snapshot) {
+      const evs = snapshot?.master?.runtime?.trace?.events || []
+      const rows = evs.slice(-60).reverse().map((e) => ({
+        level: 'error',
+        text:
+          '<div class="stack">' +
+            '<div class="chips">' +
+              '<span class="tag">'+ (e.type || 'event') +'</span>' +
+              '<span class="tag">'+ (e.method || '-') +'</span>' +
+            '</div>' +
+            '<div class="kv"><div class="k">path</div><div class="v"><b>'+ (e.path || '-') +'</b></div></div>' +
+            '<div class="kv"><div class="k">message</div><div class="v">'+ (e.message || '-') +'</div></div>' +
+          '</div>'
+      }))
+      setList(events, rows)
+    }
+
+    function updateCards(snapshot) {
+      const point = buildChartPoint(snapshot)
+      history.push(point)
+      if (history.length > maxPoints) history.shift()
+      setCardsFromPoint(point)
+      renderTrace()
+      renderRuntimePressure(snapshot)
+      renderTrafficMix(snapshot)
+      renderMemoryHero(snapshot)
+      renderNetPulse(snapshot)
+    }
+
+    function classifyCallsite(site) {
+      const base = ((site?.functionName || '') + ' ' + (site?.url || '')).toLowerCase()
+      const tags = []
+      if (base.includes('buffer')) tags.push('buffer')
+      if (base.includes('concat')) tags.push('concat-copy')
+      if (base.includes('array')) tags.push('array')
+      if (base.includes('stream') || base.includes('pipe')) tags.push('stream/pipe')
+      if (base.includes('webm') || base.includes('opus') || base.includes('demux')) tags.push('webm/opus')
+      if (base.includes('gzip') || base.includes('zlib')) tags.push('compression')
+      return tags
+    }
+
+    function extractTopSites(report) {
+      const rows = []
+      const stopped = report?.steps?.stopped
+      const siteRow = (scope, scopeId, s) => {
+        const safeUrl = String(s.url || '-').replace(/"/g, '&quot;')
+        return {
+          html:
+            '<div class="chips">' +
+              '<span class="tag">' + scope + (scopeId ? (' ' + scopeId) : '') + '</span>' +
+              '<span class="tag">' + (s.bytes/1024/1024).toFixed(2) + 'MB</span>' +
+              '<span class="tag">hits ' + (s.hits || 0) + '</span>' +
+              classifyCallsite(s).map((tag) => '<span class="tag">' + tag + '</span>').join('') +
+            '</div>' +
+            '<div class="path-line">' + (s.functionName || '(anon)') + '</div>' +
+            '<div class="meta-line"><span class="callsite" data-path="' + safeUrl + '" data-line="' + (s.line || 0) + '">' + (s.url || '-') + ':' + (s.line || 0) + '</span></div>'
+        }
+      }
+
+      const m = stopped?.master
+      if (m?.topSites) {
+        for (const s of m.topSites) {
+          rows.push(siteRow('master', '', s))
+        }
+      }
+
+      for (const w of (stopped?.workers || [])) {
+        for (const s of (w?.response?.topSites || [])) {
+          rows.push(siteRow('worker', String(w.pid || '-'), s))
+        }
+      }
+
+      for (const sWorker of (stopped?.sourceWorkers || [])) {
+        for (const s of (sWorker?.response?.topSites || [])) {
+          rows.push(siteRow('source', String(sWorker.pid || '-'), s))
+        }
+      }
+      return rows
+    }
+
+    function renderAllocTopAuto(report) {
+      if (!report) return
+      latestAllocTop = report
+
+      if (report.failed) {
+        setList(allocSites, [{ level: 'error', text: 'allocTop failed: ' + (report.error || 'unknown') }])
+        return
+      }
+
+      const rows = extractTopSites(report)
+      setList(allocSites, rows, 'net', 240)
+      const total = rows.length
+      const sampleDuration = report?.durationMs || 0
+      if (total > 0) {
+        const marker = document.createElement('div')
+        marker.className = 'item'
+        marker.innerHTML =
+          '<span class="tag">all</span><span class="tag">callsites ' +
+          total +
+          '</span><span class="tag">sample ' +
+          sampleDuration +
+          'ms</span>'
+        allocSites.prepend(marker)
+      }
+      if (total === 0) {
+        const stopped = report?.steps?.stopped || {}
+        const explain = []
+        if (stopped?.master?.error) explain.push('master: ' + stopped.master.error)
+        for (const w of (stopped?.workers || [])) {
+          if (w?.error || w?.response?.error) explain.push('worker ' + (w.pid || '-') + ': ' + (w.error || w.response.error))
+        }
+        for (const s of (stopped?.sourceWorkers || [])) {
+          if (s?.error || s?.response?.error) explain.push('source ' + (s.pid || '-') + ': ' + (s.error || s.response.error))
+        }
+        if (explain.length === 0) explain.push('No allocations sampled in this interval (sample too short or process idle).')
+        setList(allocSites, explain.map((text) => ({ level: 'warn', text })), '', 0)
+      }
+
+      const paths = []
+      const stopped = report?.steps?.stopped
+      if (stopped?.master?.outputPath) paths.push('master sample: ' + stopped.master.outputPath)
+      for (const w of (stopped?.workers || [])) {
+        if (w?.response?.outputPath) paths.push('worker ' + w.pid + ': ' + w.response.outputPath)
+      }
+      for (const s of (stopped?.sourceWorkers || [])) {
+        if (s?.response?.outputPath) paths.push('source ' + s.pid + ': ' + s.response.outputPath)
+      }
+      setList(allReport, paths.map((text) => ({ text })))
+    }
+
+    async function openCallsite(pathValue, lineValue) {
+      try {
+        snippetMeta.textContent = 'Loading snippet...'
+        const params = new URLSearchParams({
+          code,
+          path: pathValue,
+          line: String(lineValue || 1),
+          context: '10'
+        })
+        const res = await fetch('/v4/profiler/file?' + params.toString())
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.message || ('HTTP ' + res.status))
+
+        snippetMeta.textContent = data.path + ' (line ' + data.line + ')'
+        const out = []
+        for (const row of (data.snippet || [])) {
+          const n = String(row.number).padStart(5, ' ')
+          const hitClass = row.number === data.line ? 'snippet-line-hit' : ''
+          out.push('<span class="' + hitClass + '">' + n + ' | ' + String(row.text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span>')
+        }
+        snippet.innerHTML = out.join('\n')
+      } catch (e) {
+        snippetMeta.textContent = 'Failed to load snippet'
+        snippet.textContent = String(e?.message || e)
+      }
+    }
+
+    async function triggerAllocCapture() {
+      if (captureInFlight) return
+      captureInFlight = true
+      if (captureMem) captureMem.textContent = 'capturing...'
+
+      try {
+        const res = await fetch('/v4/profiler?code=' + encodeURIComponent(code), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            action: 'allocTop',
+            scope: 'all',
+            durationMs: 3000,
+            name: 'ui-manual'
+          })
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data?.message || ('HTTP ' + res.status))
+        renderAllocTopAuto(data)
+      } catch (error) {
+        setList(allocSites, [
+          {
+            level: 'error',
+            text:
+              'Manual capture failed: ' +
+              (error instanceof Error ? error.message : String(error))
+          }
+        ])
+      } finally {
+        captureInFlight = false
+        if (captureMem) captureMem.textContent = 'capture memory'
+      }
+    }
+
+    function connect() {
+      if (pageClosing) return
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
+      const url =
+        proto +
+        '//' +
+        location.host +
+        '/v4/profiler/socket?scope=all&intervalMs=2000&allocEveryMs=0&allocDurationMs=3000&code=' +
+        encodeURIComponent(code)
+
+      let reconnectTimer = null
+      let watchdogTimer = null
+      let reconnecting = false
+      let lastMessageAt = Date.now()
+      const staleTimeoutMs = 12000
+      const ws = new WebSocket(url)
+
+      const clearTimers = () => {
+        if (watchdogTimer) {
+          clearInterval(watchdogTimer)
+          watchdogTimer = null
+        }
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer)
+          reconnectTimer = null
+        }
+      }
+
+      const scheduleReconnect = () => {
+        if (pageClosing || reconnecting) return
+        reconnecting = true
+        conn.textContent = 'reconnecting...'
+        conn.classList.remove('live')
+        clearTimers()
+        try {
+          if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+            ws.close(4000, 'stale-reconnect')
+          }
+        } catch {}
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = null
+          if (!pageClosing) connect()
+        }, 1500)
+      }
+
+      ws.onopen = () => {
+        lastMessageAt = Date.now()
+        conn.textContent = 'live'
+        conn.classList.add('live')
+        watchdogTimer = setInterval(() => {
+          if (pageClosing || reconnecting) return
+          if (Date.now() - lastMessageAt > staleTimeoutMs) {
+            scheduleReconnect()
+          }
+        }, 3000)
+      }
+
+      ws.onmessage = (ev) => {
+        lastMessageAt = Date.now()
+        try {
+          const payload = JSON.parse(ev.data)
+          if (payload.op === 'profilerBootstrap') {
+            const hist = Array.isArray(payload.history) ? payload.history : []
+            history.length = 0
+            for (const h of hist.slice(-maxPoints)) {
+              const snap = h?.snapshot || h
+              if (!snap) continue
+              history.push(buildChartPoint(snap))
+            }
+            renderTrace()
+            if (history.length > 0) setCardsFromPoint(history[history.length - 1])
+
+            const lastEntry = hist.length > 0 ? hist[hist.length - 1] : null
+            const lastSnapshot = lastEntry?.snapshot || null
+            const lastWarnings = lastEntry?.warnings || []
+            if (lastSnapshot) {
+              renderProcessTable(lastSnapshot)
+              renderMemoryBreakdown(lastSnapshot)
+              renderTraceAnalytics(lastSnapshot)
+              renderSocketFootprint(lastSnapshot)
+              renderLeakSignals(lastSnapshot)
+              renderV8Spaces(lastSnapshot)
+              renderCaches(lastSnapshot)
+              renderStreamLifecycle(lastSnapshot)
+              renderBufferPool(lastSnapshot)
+              renderDemux(lastSnapshot)
+              renderDebugInternals(lastSnapshot)
+              renderIpcTraffic(lastSnapshot)
+              renderOrigins(lastSnapshot)
+              renderGroups(lastSnapshot)
+              renderWarnings(lastWarnings)
+              renderRequests(lastSnapshot)
+              renderEvents(lastSnapshot)
+              renderRuntimePressure(lastSnapshot)
+              renderTrafficMix(lastSnapshot)
+              renderMemoryHero(lastSnapshot)
+            }
+            if (payload.lastAllocTop) renderAllocTopAuto(payload.lastAllocTop)
+            return
+          }
+          if (payload.op === 'profilerReady') return
+          if (payload.op !== 'profilerSnapshot') return
+          const snapshot = payload.snapshot
+          updateCards(snapshot)
+          renderProcessTable(snapshot)
+          renderMemoryBreakdown(snapshot)
+          renderTraceAnalytics(snapshot)
+          renderSocketFootprint(snapshot)
+          renderLeakSignals(snapshot)
+          renderV8Spaces(snapshot)
+          renderCaches(snapshot)
+          renderStreamLifecycle(snapshot)
+          renderBufferPool(snapshot)
+          renderDemux(snapshot)
+          renderDebugInternals(snapshot)
+          renderIpcTraffic(snapshot)
+          renderOrigins(snapshot)
+          renderGroups(snapshot)
+          renderWarnings(payload.warnings || [])
+          renderRequests(snapshot)
+          renderEvents(snapshot)
+          renderRuntimePressure(snapshot)
+          renderTrafficMix(snapshot)
+          renderMemoryHero(snapshot)
+          if (payload.allocTop) renderAllocTopAuto(payload.allocTop)
+          saveLocalState(snapshot, payload.warnings || [], payload.allocTop || latestAllocTop)
+        } catch {}
+      }
+
+      ws.onerror = () => {
+        scheduleReconnect()
+      }
+
+      ws.onclose = () => {
+        if (pageClosing) return
+        scheduleReconnect()
+      }
+    }
+
+    ;(() => {
+      const local = loadLocalState()
+      if (!local) return
+      restoreWarningHistory(local.warningHistory || [])
+      history.length = 0
+      for (const p of (local.chartHistory || []).slice(-maxPoints)) {
+        history.push({
+          masterRss: Number(p?.masterRss || 0),
+          workersHeap: Number(p?.workersHeap || 0),
+          sourceHeap: Number(p?.sourceHeap || 0)
+        })
+      }
+      if (history.length > 0) {
+        setCardsFromPoint(history[history.length - 1])
+        renderTrace()
+      }
+      if (local.lastSnapshot) {
+        renderProcessTable(local.lastSnapshot)
+        renderMemoryBreakdown(local.lastSnapshot)
+        renderTraceAnalytics(local.lastSnapshot)
+        renderSocketFootprint(local.lastSnapshot)
+        renderLeakSignals(local.lastSnapshot)
+        renderV8Spaces(local.lastSnapshot)
+        renderCaches(local.lastSnapshot)
+        renderStreamLifecycle(local.lastSnapshot)
+        renderBufferPool(local.lastSnapshot)
+        renderDemux(local.lastSnapshot)
+        renderDebugInternals(local.lastSnapshot)
+        renderIpcTraffic(local.lastSnapshot)
+        renderOrigins(local.lastSnapshot)
+        renderGroups(local.lastSnapshot)
+        renderWarnings(local.lastWarnings || [])
+        renderRequests(local.lastSnapshot)
+        renderEvents(local.lastSnapshot)
+        renderRuntimePressure(local.lastSnapshot)
+        renderTrafficMix(local.lastSnapshot)
+        renderMemoryHero(local.lastSnapshot)
+      }
+      if (local.lastAllocTop) renderAllocTopAuto(local.lastAllocTop)
+    })()
+
+    ;(() => {
+      let saved = 'overview'
+      try {
+        const raw = localStorage.getItem(TAB_STATE_KEY)
+        if (raw) saved = raw
+      } catch {}
+      applyTab(saved)
+
+      if (tabs) {
+        tabs.addEventListener('click', (ev) => {
+          const target = ev.target
+          if (!(target instanceof HTMLElement)) return
+          if (!target.classList.contains('tab')) return
+          const next = target.getAttribute('data-tab') || 'overview'
+          applyTab(next)
+        })
+      }
+    })()
+
+    allocSites.addEventListener('click', (ev) => {
+      const target = ev.target
+      if (!(target instanceof HTMLElement)) return
+      if (!target.classList.contains('callsite')) return
+      const path = target.getAttribute('data-path')
+      const line = Number(target.getAttribute('data-line') || '1')
+      if (!path || path === '-' || path === '(internal)') return
+      openCallsite(path, line)
+    })
+    origins.addEventListener('click', async (ev) => {
+      const target = ev.target
+      if (!(target instanceof HTMLElement)) return
+      const value = target.getAttribute('data-copy')
+      if (value == null) return
+      ev.preventDefault()
+      try {
+        await navigator.clipboard.writeText(value)
+        const kind = target.getAttribute('data-copy-kind')
+        const fallbackMap = {
+          title: 'copy title',
+          url: 'copy url',
+          author: 'copy author',
+          guild: 'copy guild',
+          payload: 'copy payload'
+        }
+        const fallback = fallbackMap[kind] || 'copy'
+        target.textContent = 'copied'
+        setTimeout(() => {
+          target.textContent = fallback
+        }, 900)
+      } catch {}
+    })
+    window.addEventListener('beforeunload', () => {
+      pageClosing = true
+    }, { once: true })
+
+    window.addEventListener('error', (ev) => {
+      uiFatal(ev?.error?.message || ev?.message || 'window error')
+    })
+    window.addEventListener('unhandledrejection', (ev) => {
+      const reason = ev?.reason
+      const msg = reason && reason.message ? reason.message : String(reason || 'unhandled rejection')
+      uiFatal(msg)
+    })
+
+    try {
+      connect()
+    } catch (err) {
+      uiFatal(err?.message || err)
+    }
+
+    if (captureMem) {
+      captureMem.addEventListener('click', () => {
+        triggerAllocCapture().catch((err) => uiFatal(err?.message || err))
+      })
+    }
+  </script>
+</body>
+</html>

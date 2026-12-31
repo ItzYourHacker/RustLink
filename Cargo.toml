@@ -1,0 +1,92 @@
+[package]
+name = "rustlink"
+version = "1.0.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+repository = "https://github.com/ItzYourHacker/RustLink"
+description = "A Lavalink v4 compatible audio server for Discord bots and web apps"
+
+[[bin]]
+name = "rustlink"
+path = "src/main.rs"
+
+[dependencies]
+aes-gcm = "0.10"
+backtrace = "0.3"
+async-compression = { version = "0.4", features = ["tokio", "zstd", "brotli", "gzip", "zlib"] }
+base64 = "0.22"
+blowfish = "0.9"
+bytes = "1"
+futures-util = "0.3"
+http = "1"
+hmac = "0.12"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+if-addrs = "0.13"
+indexmap = "2"
+jemalloc_pprof = "0.10"
+lazy-regex = "3"
+md-5 = "0.10"
+oxc_allocator = "0.165"
+oxc_codegen = "0.165"
+oxc_parser = "0.165"
+oxc_semantic = "0.165"
+oxc_span = "0.165"
+oxc_transformer = "0.165"
+pprof = { version = "0.15", default-features = false, features = ["cpp", "framehop-unwinder"] }
+rand = "0.9"
+reqwest = { version = "0.12", default-features = false, features = ["brotli", "deflate", "gzip", "http2", "rustls-tls-native-roots", "rustls-tls-webpki-roots", "socks", "stream", "zstd"] }
+rquickjs = { version = "0.15", features = ["futures", "loader"] }
+rustix = { version = "1", features = ["process"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+rustls-native-certs = "0.8"
+ryu-js = "1"
+scrypt = { version = "0.11", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha1 = "0.10"
+sha2 = "0.10"
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+tikv-jemalloc-ctl = { version = "0.8", features = ["stats"] }
+tikv-jemallocator = { version = "0.8", features = ["profiling", "stats"] }
+time = { version = "0.3", features = ["formatting", "macros", "parsing"] }
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+unicode-normalization = "0.1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+libm = "0.2.16"
+des = "0.8"
+aes = "0.8"
+cbc = "0.1"
+tokio-util = "0.7"
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-native-roots", "rustls-tls-webpki-roots"] }
+symphonia = { version = "0.6", default-features = false, features = ["aac", "adpcm", "alac", "flac", "isomp4", "mkv", "mpa", "ogg", "opt-simd", "pcm", "vorbis", "wav"] }
+samplerate = "0.2"
+subtle = "2"
+rusty_aac = "2"
+opus = "0.4"
+davey = "0.4"
+chacha20poly1305 = "0.10"
+webpki-roots = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+strip = "debuginfo"
+
+[workspace]

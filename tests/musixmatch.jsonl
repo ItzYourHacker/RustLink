@@ -1,0 +1,171 @@
+{"query":"One More Time","split":{"artist":null,"title":"One More Time"}}
+{"query":"Song (Official Video)","split":{"artist":null,"title":"Song"}}
+{"query":"Song [Official Audio]","split":{"artist":null,"title":"Song"}}
+{"query":"Song (feat. B)","split":{"artist":null,"title":"Song (feat. B)"}}
+{"query":"Song ft. C","split":{"artist":null,"title":"Song"}}
+{"query":"Song (Live)","split":{"artist":null,"title":"Song (Live)"}}
+{"query":"'Quoted'","split":{"artist":null,"title":"Quoted"}}
+{"query":"Song  (Lyrics) (HD)","split":{"artist":null,"title":"Song"}}
+{"query":"T","split":{"artist":null,"title":"T"}}
+{"query":"Daft Punk","split":{"artist":null,"title":"Daft Punk"}}
+{"query":"AC-DC","split":{"artist":"AC","title":"DC"}}
+{"query":"Jay-Z ft. Alicia Keys","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"Beyoncé","split":{"artist":null,"title":"Beyoncé"}}
+{"query":"\"Weird Al\"","split":{"artist":null,"title":"Weird Al"}}
+{"query":"A","split":{"artist":null,"title":"A"}}
+{"query":"\"Artist - Song\"","split":{"artist":"Artist","title":"Song"}}
+{"query":"word-word","split":{"artist":"word","title":"word"}}
+{"query":"a-b-c","split":{"artist":null,"title":"a-b-c"}}
+{"query":"- x","split":{"artist":null,"title":"- x"}}
+{"query":"x -","split":{"artist":null,"title":"x -"}}
+{"query":"","split":{"artist":null,"title":""}}
+{"query":"Daft Punk -One More Time","split":{"artist":"Daft Punk","title":"One More Time"}}
+{"query":"Jay-Z ft. Alicia Keys—Song  (Lyrics) (HD)","split":{"artist":"Jay-Z","title":"Song"}}
+{"query":"Jay-Z ft. Alicia Keys 'Quoted'","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"Beyoncé-Song (Official Video)","split":{"artist":"Beyoncé","title":"Song"}}
+{"query":"Daft Punk~'Quoted'","split":{"artist":"Daft Punk","title":"'Quoted'"}}
+{"query":"\"Weird Al\" - Song (Official Video)","split":{"artist":"\"Weird Al\"","title":"Song"}}
+{"query":"\"Weird Al\" ~ One More Time","split":{"artist":"\"Weird Al\"","title":"One More Time"}}
+{"query":"Beyoncé T","split":{"artist":null,"title":"Beyoncé T"}}
+{"query":"\"Weird Al\"—T","split":{"artist":"\"Weird Al\"","title":"T"}}
+{"query":"Beyoncé -One More Time","split":{"artist":"Beyoncé","title":"One More Time"}}
+{"query":"Jay-Z ft. Alicia Keys~Song (Official Video)","split":{"artist":"Jay-Z","title":"Song"}}
+{"query":"Jay-Z ft. Alicia Keys-Song ft. C","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"Jay-Z ft. Alicia Keys-Song (Live)","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"AC-DC-Song (feat. B)","split":{"artist":null,"title":"AC-DC-Song (feat. B)"}}
+{"query":"AC-DC—Song (Live)","split":{"artist":"AC-DC","title":"Song (Live)"}}
+{"query":"Beyoncé-Song (Official Video)","split":{"artist":"Beyoncé","title":"Song"}}
+{"query":"A 'Quoted'","split":{"artist":null,"title":"A 'Quoted'"}}
+{"query":"A~T","split":{"artist":"A","title":"T"}}
+{"query":"Jay-Z ft. Alicia Keys – Song [Official Audio]","split":{"artist":"Jay-Z","title":"Song"}}
+{"query":"Daft Punk—T","split":{"artist":"Daft Punk","title":"T"}}
+{"query":"AC-DC – Song (Official Video)","split":{"artist":"AC-DC","title":"Song"}}
+{"query":"Beyoncé: T","split":{"artist":null,"title":"Beyoncé: T"}}
+{"query":"\"Weird Al\" -Song  (Lyrics) (HD)","split":{"artist":"\"Weird Al\"","title":"Song"}}
+{"query":"A: Song ft. C","split":{"artist":null,"title":"A: Song"}}
+{"query":"Jay-Z ft. Alicia Keys-Song [Official Audio]","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"Jay-Z ft. Alicia Keys T","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"Daft Punk T","split":{"artist":null,"title":"Daft Punk T"}}
+{"query":"A – Song ft. C","split":{"artist":"A","title":"Song"}}
+{"query":"Jay-Z ft. Alicia Keys - Song ft. C","split":{"artist":"Jay-Z","title":"Song"}}
+{"query":"Daft Punk 'Quoted'","split":{"artist":null,"title":"Daft Punk 'Quoted'"}}
+{"query":"A - One More Time","split":{"artist":"A","title":"One More Time"}}
+{"query":"Jay-Z ft. Alicia Keys - Song ft. C","split":{"artist":"Jay-Z","title":"Song"}}
+{"query":"Jay-Z ft. Alicia Keys -Song (Official Video)","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"Beyoncé ~ Song  (Lyrics) (HD)","split":{"artist":"Beyoncé","title":"Song"}}
+{"query":"Jay-Z ft. Alicia Keys ~ Song [Official Audio]","split":{"artist":"Jay-Z","title":"Song"}}
+{"query":"Beyoncé-Song (Live)","split":{"artist":null,"title":"Beyoncé-Song (Live)"}}
+{"query":"Daft Punk – One More Time","split":{"artist":"Daft Punk","title":"One More Time"}}
+{"query":"Beyoncé~Song (Live)","split":{"artist":"Beyoncé","title":"Song (Live)"}}
+{"query":"A~'Quoted'","split":{"artist":"A","title":"'Quoted'"}}
+{"query":"Beyoncé-Song [Official Audio]","split":{"artist":"Beyoncé","title":"Song"}}
+{"query":"Daft Punk~'Quoted'","split":{"artist":"Daft Punk","title":"'Quoted'"}}
+{"query":"Jay-Z ft. Alicia Keys-Song (feat. B)","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"Daft Punk - One More Time","split":{"artist":"Daft Punk","title":"One More Time"}}
+{"query":"AC-DC -Song (Live)","split":{"artist":null,"title":"AC-DC -Song (Live)"}}
+{"query":"Jay-Z ft. Alicia Keys—Song (Official Video)","split":{"artist":"Jay-Z","title":"Song"}}
+{"query":"Jay-Z ft. Alicia Keys: Song  (Lyrics) (HD)","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"A-T","split":{"artist":"A","title":"T"}}
+{"query":"\"Weird Al\"—T","split":{"artist":"\"Weird Al\"","title":"T"}}
+{"query":"Beyoncé: One More Time","split":{"artist":null,"title":"Beyoncé: One More Time"}}
+{"query":"Jay-Z ft. Alicia Keys: Song (feat. B)","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"Daft Punk-'Quoted'","split":{"artist":null,"title":"Daft Punk-'Quoted'"}}
+{"query":"Beyoncé~T","split":{"artist":"Beyoncé","title":"T"}}
+{"query":"AC-DC – T","split":{"artist":"AC-DC","title":"T"}}
+{"query":"\"Weird Al\": Song (Official Video)","split":{"artist":null,"title":"\"Weird Al\": Song"}}
+{"query":"A~Song ft. C","split":{"artist":"A","title":"Song"}}
+{"query":"A One More Time","split":{"artist":null,"title":"A One More Time"}}
+{"query":"\"Weird Al\": T","split":{"artist":null,"title":"\"Weird Al\": T"}}
+{"query":"Beyoncé ~ Song [Official Audio]","split":{"artist":"Beyoncé","title":"Song"}}
+{"query":"Jay-Z ft. Alicia Keys~One More Time","split":{"artist":"Jay-Z","title":"One More Time"}}
+{"query":"\"Weird Al\"—Song  (Lyrics) (HD)","split":{"artist":"\"Weird Al\"","title":"Song"}}
+{"query":"AC-DC-Song (Live)","split":{"artist":null,"title":"AC-DC-Song (Live)"}}
+{"query":"Daft Punk - Song ft. C","split":{"artist":"Daft Punk","title":"Song"}}
+{"query":"Jay-Z ft. Alicia Keys - Song (feat. B)","split":{"artist":"Jay-Z","title":"Song (feat. B)"}}
+{"query":"Jay-Z ft. Alicia Keys-Song  (Lyrics) (HD)","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"AC-DC - Song (Official Video)","split":{"artist":"AC-DC","title":"Song"}}
+{"query":"Daft Punk—One More Time","split":{"artist":"Daft Punk","title":"One More Time"}}
+{"query":"Daft Punk – T","split":{"artist":"Daft Punk","title":"T"}}
+{"query":"\"Weird Al\" -Song ft. C","split":{"artist":"\"Weird Al\"","title":"Song"}}
+{"query":"Beyoncé~T","split":{"artist":"Beyoncé","title":"T"}}
+{"query":"\"Weird Al\"-Song (Live)","split":{"artist":null,"title":"\"Weird Al\"-Song (Live)"}}
+{"query":"\"Weird Al\" - Song (Live)","split":{"artist":"\"Weird Al\"","title":"Song (Live)"}}
+{"query":"\"Weird Al\"-Song ft. C","split":{"artist":null,"title":"\"Weird Al\"-Song"}}
+{"query":"\"Weird Al\": Song  (Lyrics) (HD)","split":{"artist":null,"title":"\"Weird Al\": Song"}}
+{"query":"Jay-Z ft. Alicia Keys Song [Official Audio]","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"Beyoncé - T","split":{"artist":"Beyoncé","title":"T"}}
+{"query":"Beyoncé – Song  (Lyrics) (HD)","split":{"artist":"Beyoncé","title":"Song"}}
+{"query":"Jay-Z ft. Alicia Keys—Song  (Lyrics) (HD)","split":{"artist":"Jay-Z","title":"Song"}}
+{"query":"Beyoncé ~ T","split":{"artist":"Beyoncé","title":"T"}}
+{"query":"Beyoncé: T","split":{"artist":null,"title":"Beyoncé: T"}}
+{"query":"Daft Punk: Song (Official Video)","split":{"artist":null,"title":"Daft Punk: Song"}}
+{"query":"AC-DC—One More Time","split":{"artist":"AC-DC","title":"One More Time"}}
+{"query":"\"Weird Al\"-One More Time","split":{"artist":null,"title":"\"Weird Al\"-One More Time"}}
+{"query":"Beyoncé -Song ft. C","split":{"artist":"Beyoncé","title":"Song"}}
+{"query":"\"Weird Al\" ~ Song (Official Video)","split":{"artist":"\"Weird Al\"","title":"Song"}}
+{"query":"A-Song [Official Audio]","split":{"artist":"A","title":"Song"}}
+{"query":"\"Weird Al\"-Song (Live)","split":{"artist":null,"title":"\"Weird Al\"-Song (Live)"}}
+{"query":"Beyoncé-Song (Live)","split":{"artist":null,"title":"Beyoncé-Song (Live)"}}
+{"query":"\"Weird Al\": One More Time","split":{"artist":null,"title":"\"Weird Al\": One More Time"}}
+{"query":"Jay-Z ft. Alicia Keys – Song [Official Audio]","split":{"artist":"Jay-Z","title":"Song"}}
+{"query":"Beyoncé - Song (feat. B)","split":{"artist":"Beyoncé","title":"Song (feat. B)"}}
+{"query":"A -Song  (Lyrics) (HD)","split":{"artist":"A","title":"Song"}}
+{"query":"Beyoncé - Song (Live)","split":{"artist":"Beyoncé","title":"Song (Live)"}}
+{"query":"Jay-Z ft. Alicia Keys -One More Time","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"Jay-Z ft. Alicia Keys: Song (feat. B)","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"\"Weird Al\" ~ Song (Live)","split":{"artist":"\"Weird Al\"","title":"Song (Live)"}}
+{"query":"Beyoncé -T","split":{"artist":"Beyoncé","title":"T"}}
+{"query":"A~Song [Official Audio]","split":{"artist":"A","title":"Song"}}
+{"query":"Daft Punk -Song (Official Video)","split":{"artist":"Daft Punk","title":"Song"}}
+{"query":"Beyoncé ~ Song [Official Audio]","split":{"artist":"Beyoncé","title":"Song"}}
+{"query":"AC-DC-Song (Official Video)","split":{"artist":null,"title":"AC-DC-Song"}}
+{"query":"Jay-Z ft. Alicia Keys-Song  (Lyrics) (HD)","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"A~Song (Live)","split":{"artist":"A","title":"Song (Live)"}}
+{"query":"Jay-Z ft. Alicia Keys-Song [Official Audio]","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"A -Song (Live)","split":{"artist":"A","title":"Song (Live)"}}
+{"query":"A~Song (feat. B)","split":{"artist":"A","title":"Song (feat. B)"}}
+{"query":"Daft Punk – Song (Official Video)","split":{"artist":"Daft Punk","title":"Song"}}
+{"query":"AC-DC -Song [Official Audio]","split":{"artist":null,"title":"AC-DC -Song"}}
+{"query":"Daft Punk: Song (Official Video)","split":{"artist":null,"title":"Daft Punk: Song"}}
+{"query":"A: Song (feat. B)","split":{"artist":null,"title":"A: Song (feat. B)"}}
+{"query":"\"Weird Al\" - Song (feat. B)","split":{"artist":"\"Weird Al\"","title":"Song (feat. B)"}}
+{"query":"\"Weird Al\" -Song ft. C","split":{"artist":"\"Weird Al\"","title":"Song"}}
+{"query":"Beyoncé~T","split":{"artist":"Beyoncé","title":"T"}}
+{"query":"Daft Punk One More Time","split":{"artist":null,"title":"Daft Punk One More Time"}}
+{"query":"Jay-Z ft. Alicia Keys - Song (Live)","split":{"artist":"Jay-Z","title":"Song (Live)"}}
+{"query":"AC-DC~T","split":{"artist":"AC-DC","title":"T"}}
+{"query":"A~Song (feat. B)","split":{"artist":"A","title":"Song (feat. B)"}}
+{"query":"\"Weird Al\"~Song  (Lyrics) (HD)","split":{"artist":"\"Weird Al\"","title":"Song"}}
+{"query":"Beyoncé: Song  (Lyrics) (HD)","split":{"artist":null,"title":"Beyoncé: Song"}}
+{"query":"Daft Punk: Song  (Lyrics) (HD)","split":{"artist":null,"title":"Daft Punk: Song"}}
+{"query":"Jay-Z ft. Alicia Keys - Song (feat. B)","split":{"artist":"Jay-Z","title":"Song (feat. B)"}}
+{"query":"\"Weird Al\" - Song (feat. B)","split":{"artist":"\"Weird Al\"","title":"Song (feat. B)"}}
+{"query":"\"Weird Al\": Song (Live)","split":{"artist":null,"title":"\"Weird Al\": Song (Live)"}}
+{"query":"AC-DC – Song ft. C","split":{"artist":"AC-DC","title":"Song"}}
+{"query":"Daft Punk – One More Time","split":{"artist":"Daft Punk","title":"One More Time"}}
+{"query":"Jay-Z ft. Alicia Keys - Song (Official Video)","split":{"artist":"Jay-Z","title":"Song"}}
+{"query":"A Song (Live)","split":{"artist":null,"title":"A Song (Live)"}}
+{"query":"Beyoncé-T","split":{"artist":"Beyoncé","title":"T"}}
+{"query":"AC-DC ~ Song (feat. B)","split":{"artist":"AC-DC","title":"Song (feat. B)"}}
+{"query":"\"Weird Al\" Song ft. C","split":{"artist":null,"title":"\"Weird Al\" Song"}}
+{"query":"AC-DC - Song (feat. B)","split":{"artist":"AC-DC","title":"Song (feat. B)"}}
+{"query":"Jay-Z ft. Alicia Keys—'Quoted'","split":{"artist":"Jay-Z","title":"'Quoted'"}}
+{"query":"Daft Punk: Song ft. C","split":{"artist":null,"title":"Daft Punk: Song"}}
+{"query":"AC-DC-Song (Official Video)","split":{"artist":null,"title":"AC-DC-Song"}}
+{"query":"Beyoncé – Song [Official Audio]","split":{"artist":"Beyoncé","title":"Song"}}
+{"query":"\"Weird Al\" ~ Song (Live)","split":{"artist":"\"Weird Al\"","title":"Song (Live)"}}
+{"query":"\"Weird Al\" – Song [Official Audio]","split":{"artist":"\"Weird Al\"","title":"Song"}}
+{"query":"Beyoncé ~ Song (Official Video)","split":{"artist":"Beyoncé","title":"Song"}}
+{"query":"Daft Punk - 'Quoted'","split":{"artist":"Daft Punk","title":"'Quoted'"}}
+{"query":"Beyoncé-Song (Official Video)","split":{"artist":"Beyoncé","title":"Song"}}
+{"query":"\"Weird Al\" ~ Song (feat. B)","split":{"artist":"\"Weird Al\"","title":"Song (feat. B)"}}
+{"query":"\"Weird Al\"-Song ft. C","split":{"artist":null,"title":"\"Weird Al\"-Song"}}
+{"query":"\"Weird Al\" ~ Song (Official Video)","split":{"artist":"\"Weird Al\"","title":"Song"}}
+{"query":"Daft Punk ~ Song (feat. B)","split":{"artist":"Daft Punk","title":"Song (feat. B)"}}
+{"query":"Jay-Z ft. Alicia Keys T","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"A~Song (Official Video)","split":{"artist":"A","title":"Song"}}
+{"query":"Jay-Z ft. Alicia Keys -Song ft. C","split":{"artist":null,"title":"Jay-Z"}}
+{"query":"Beyoncé: Song ft. C","split":{"artist":null,"title":"Beyoncé: Song"}}
+{"query":"Jay-Z ft. Alicia Keys~One More Time","split":{"artist":"Jay-Z","title":"One More Time"}}
+{"query":"\"Weird Al\" – Song ft. C","split":{"artist":"\"Weird Al\"","title":"Song"}}
+{"query":"A One More Time","split":{"artist":null,"title":"A One More Time"}}

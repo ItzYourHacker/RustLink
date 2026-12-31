@@ -1,0 +1,10 @@
+{
+  "name": "rustlink-shoukaku-example",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node --env-file=.env index.js" },
+  "dependencies": {
+    "discord.js": "^14.29.0",
+    "shoukaku": "^4.3.0"
+  }
+}
