@@ -174,12 +174,13 @@ impl OAuth {
     }
 
     pub async fn restore(&self, app: &App) {
-        if self.first_token().is_none()
-            && let Some(saved) = app.credentials.get(SAVED_KEY).as_ref().and_then(Value::as_str)
-        {
-            self.replace(saved).await;
-            log!("info", "OAuth", "Using the saved YouTube login.");
+        let saved = app.credentials.get(SAVED_KEY);
+        let Some(saved) = saved.as_ref().and_then(Value::as_str) else { return };
+        let mut state = self.0.lock().await;
+        if !state.refresh_tokens.iter().any(|token| token == saved) {
+            state.refresh_tokens.push(saved.to_owned());
         }
+        log!("info", "OAuth", "Loaded the saved YouTube login.");
     }
 
     pub fn first_token(&self) -> Option<String> {
@@ -240,7 +241,7 @@ mod tests {
     use crate::testing;
 
     #[tokio::test]
-    async fn a_saved_login_is_used_unless_one_is_configured() {
+    async fn a_saved_login_comes_after_a_configured_one() {
         let app = testing::app();
         app.credentials.set(SAVED_KEY, "saved".into(), 0);
         let empty = OAuth::new(&json!({"clients": {"settings": {"TV": {"refreshToken": [""]}}}}));
@@ -248,7 +249,7 @@ mod tests {
         assert_eq!(empty.first_token().as_deref(), Some("saved"));
         let configured = OAuth::with_tokens(vec![String::from("configured")]);
         configured.restore(&app).await;
-        assert_eq!(configured.first_token().as_deref(), Some("configured"));
+        assert_eq!(configured.0.lock().await.refresh_tokens, ["configured", "saved"]);
     }
 
     fn reply(status: u16, body: Value) -> Reply {

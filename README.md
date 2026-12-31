@@ -208,7 +208,7 @@ You can leave the setting on: RustLink asks again only if the login stops workin
 
 - The login is saved encrypted in `.cache`, in the folder RustLink runs in. Keep that folder. The Docker example keeps it in a volume.
 - If you change `server.password`, RustLink can't read the saved login any more, and you sign in again.
-- Already have a refresh token? Set `sources.youtube.clients.settings.TV.refreshToken`. It is used instead of a saved one.
+- Already have a refresh token? Set `sources.youtube.clients.settings.TV.refreshToken`. While it works, RustLink uses it and doesn't ask you to sign in.
 
 ### YouTube cipher
 
