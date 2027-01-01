@@ -8,7 +8,12 @@
 # RustLink
 
 <p>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-D9531E?style=flat-square" alt="License: GPL-3.0"></a>
+  <a href="https://github.com/ItzYourHacker/RustLink/stargazers"><img src="https://img.shields.io/github/stars/ItzYourHacker/RustLink?style=flat-square&color=D9531E" alt="GitHub stars"></a>
+  <a href="https://github.com/ItzYourHacker/RustLink/forks"><img src="https://img.shields.io/github/forks/ItzYourHacker/RustLink?style=flat-square&color=D9531E" alt="GitHub forks"></a>
+  <a href="https://github.com/ItzYourHacker/RustLink/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/ItzYourHacker/RustLink/tests.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
+  <a href="https://github.com/ItzYourHacker/RustLink/commits/main"><img src="https://img.shields.io/github/last-commit/ItzYourHacker/RustLink?style=flat-square&color=1A1310" alt="Last commit"></a>
+  <a href="https://github.com/ItzYourHacker/RustLink/issues"><img src="https://img.shields.io/github/issues/ItzYourHacker/RustLink?style=flat-square&color=1A1310" alt="Open issues"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-1A1310?style=flat-square" alt="License: GPL-3.0"></a>
   <a href="https://lavalink.dev/api/"><img src="https://img.shields.io/badge/API-Lavalink%20v4-1A1310?style=flat-square" alt="API: Lavalink v4"></a>
   <a href="https://manas.page"><img src="https://img.shields.io/badge/made%20by-Kumar%20Manas-1A1310?style=flat-square" alt="Made by Kumar Manas"></a>
 </p>
@@ -17,12 +22,15 @@ RustLink is a standalone audio server. It finds songs on more than 40 services a
 
 It speaks the Lavalink v4 protocol. If your bot already uses a Lavalink v4 client, you only change the address and the password.
 
-- **One file, one process.** No Java or Node.js to install.
-- **Small.** About 25 MB of memory when idle and 100 MB with 50 songs playing. [How this was measured](#performance)
+- **Light.** About 25 MB of memory when idle and 100 MB with 50 songs playing. In our test, NodeLink used 11 times as much when idle. [See the benchmarks](#benchmarks)
+- **Best sound by default.** Audio is converted at the highest of its five quality settings. You can trade some of it for less CPU.
+- **One file, one process.** No Java or Node.js to install. It starts in under a tenth of a second.
 - **Many sources.** YouTube, Spotify, Apple Music, Deezer, SoundCloud and [more than 40 others](#sources).
-- **More than playback.** Lyrics, crossfade, audio mixing, 19 filters, Prometheus metrics and JavaScript plugins.
+- **Keeps playing.** When a stream drops in the middle of a song, RustLink picks it up where it stopped.
+- **Every language.** Songs are matched by title in any script, such as Hindi, Tamil, Japanese or Cyrillic.
+- **More than playback.** [Timed lyrics](#lyrics), crossfade, audio mixing, 19 filters, Prometheus metrics and JavaScript plugins.
 
-**Contents:** [Quick start](#quick-start) · [Connect your bot](#connect-your-bot) · [AI agents](#let-your-ai-agent-do-it) · [Web apps](#use-it-in-a-web-app) · [Client libraries](#client-libraries) · [Configuration](#configuration) · [Sources](#sources) · [API](#api) · [Troubleshooting](#troubleshooting) · [Hire the developer](#hire-the-developer)
+**Contents:** [Quick start](#quick-start) · [Connect your bot](#connect-your-bot) · [AI agents](#let-your-ai-agent-do-it) · [Web apps](#use-it-in-a-web-app) · [Client libraries](#client-libraries) · [Configuration](#configuration) · [Sources](#sources) · [Lyrics](#lyrics) · [API](#api) · [Benchmarks](#benchmarks) · [Troubleshooting](#troubleshooting) · [Hire the developer](#hire-the-developer)
 
 ## Quick start
 
@@ -177,6 +185,7 @@ The settings most people change:
 | `server.password` | `youshallnotpass` | **Change it.** |
 | `logging.level` | `info` | `debug` shows much more, for finding a problem. |
 | `playback.maxPlaylistLength` | `100` | Songs loaded from one playlist. |
+| `playback.audio.resamplingQuality` | `best` | `best`, `medium`, `fastest`, `linear` or `zero order holder`. Lower settings use less CPU. |
 | `sources.<name>.enabled` | `true` | Turns a source on or off. |
 | `api.enableTrackStreamEndpoint` | `false` | Direct audio links for web apps. |
 | `api.enableLoadStreamEndpoint` | `false` | Audio over HTTP for web apps. |
@@ -209,6 +218,7 @@ You can leave the setting on: RustLink asks again only if the login stops workin
 - The login is saved encrypted in `.cache`, in the folder RustLink runs in. Keep that folder. The Docker example keeps it in a volume.
 - If you change `server.password`, RustLink can't read the saved login any more, and you sign in again.
 - Already have a refresh token? Set `sources.youtube.clients.settings.TV.refreshToken`. While it works, RustLink uses it and doesn't ask you to sign in.
+- YouTube can limit a busy login for a while. Give `refreshToken` a list of several, and RustLink rests the limited one for 30 minutes and uses the next.
 
 ### YouTube cipher
 
@@ -236,6 +246,14 @@ RustLink then asks yours first and uses the public one as a backup. It sends you
 - Services change often. A source that worked yesterday can stop.
 
 You are responsible for following each service's terms and the law where you live.
+
+## Lyrics
+
+`GET /v4/loadlyrics` asks these providers, and returns timed lines when one has them:
+
+Musixmatch, LRCLIB, Unison, lrc.red, Deezer, Genius, YouTube captions, Yandex Music, Letras, Bilibili and Monochrome.
+
+All are on except lrc.red. Turn one on or off with `lyrics.<name>.enabled`, for example `lyrics.lrcRed.enabled`.
 
 ## Filters
 
@@ -266,11 +284,42 @@ Plugins are JavaScript or TypeScript modules. They can add routes, sources and f
 
 A plugin can do anything the server can. Only install ones you trust.
 
-## Performance
+## Benchmarks
+
+### RustLink and NodeLink
+
+Both ran one after the other on the same server, with the same settings. The NodeLink here is a 3.10.0 development version from September 2026 with a few changes of our own. Newer versions may do better.
+
+| | NodeLink | RustLink | |
+| --- | ---: | ---: | --- |
+| Start time | 0.8 to 1.2 s | 0.05 to 0.07 s | **about 15× faster** |
+| Memory, idle | 281 to 291 MB | 25 to 26 MB | **11× less** |
+| Memory, converting 8 songs at once | 424 to 447 MB | 45 to 46 MB | **9× less** |
+| CPU, idle | 1.3 to 3.4% of a core | under 0.1% | **much less** |
+| Track decode requests | about 600 per second | about 2,500 per second | **4× more** |
+| Median wait for one | 11 to 12 ms | 2.3 to 2.5 ms | **5× faster** |
+| CPU for a 3-minute Opus song | 8.1 s | 2.2 s | **3.7× less** |
+| CPU for a 3-minute AAC song | 11.8 s | 15.3 s | 1.3× more |
+| CPU for a 3-minute MP3 song | 6.3 s | 15.3 s | 2.4× more |
+
+RustLink spends more on AAC and MP3 because it converts them to Discord's 48 kHz at the `best` setting. That is about 8% of one core for each song playing. With `playback.audio.resamplingQuality` set to `fastest`, the AAC song takes 3.9 s.
+
+<details>
+<summary>How this was measured</summary>
+
+- 2027-01-01, on a virtual server with 6 cores.
+- Three rounds each. Opus and AAC were run once.
+- Memory is the proportional set size of all processes together.
+- Requests: 3,000 calls to `/v4/decodetrack`, 8 at a time, with one client on the same machine. The client may have held RustLink back.
+- Songs: 3 minutes of noise, turned into raw audio through `/v4/loadstream`. This doesn't include sending it to Discord.
+
+</details>
+
+### 50 songs at once
 
 Measured on 2026-12-31 on one machine with 4 cores, two rounds. The music service and Discord were imitated on the same machine, so network delays are not included.
 
-| | Result |
+| RustLink | Result |
 | --- | ---: |
 | Idle memory | 24 to 27 MB |
 | Memory with 50 songs playing | 99 to 100 MB |
@@ -297,6 +346,17 @@ Still stuck? [Open an issue](https://github.com/ItzYourHacker/RustLink/issues) w
 Bug reports, tested clients and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and the [code of conduct](CODE_OF_CONDUCT.md).
 
 Found a security problem? Don't open an issue. See [SECURITY.md](SECURITY.md).
+
+## Star history
+
+If RustLink helps you, a star helps others find it.
+
+<a href="https://star-history.com/#ItzYourHacker/RustLink&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ItzYourHacker/RustLink&type=Date&theme=dark">
+    <img src="https://api.star-history.com/svg?repos=ItzYourHacker/RustLink&type=Date" alt="Star history of RustLink" width="600">
+  </picture>
+</a>
 
 ## Hire the developer
 
