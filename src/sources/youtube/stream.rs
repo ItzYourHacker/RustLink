@@ -442,6 +442,9 @@ impl YouTube {
         last_resort: &mut Option<Value>,
     ) -> Result<Value, String> {
         let name = client.key;
+        if client.signs_in && self.oauth.is_limited().await {
+            return Err(String::from("every YouTube login is resting"));
+        }
         log!("debug", "YouTube", "Attempting to get track URL for {} with client: {name}", track.title);
         let picked = self.proxies.pick();
         let proxy = picked.as_ref();

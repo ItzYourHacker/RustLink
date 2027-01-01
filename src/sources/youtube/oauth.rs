@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -20,6 +21,7 @@ const CACHE_KEY: &str = "yt_access_token";
 const SAVED_KEY: &str = "yt_refresh_token";
 const RETRY_AFTER: Duration = Duration::from_secs(60);
 const EARLY_MS: i64 = 30_000;
+const REST_MS: i64 = 30 * 60 * 1000;
 const ATTEMPTS: usize = 3;
 
 #[derive(Default)]
@@ -27,6 +29,27 @@ struct State {
     refresh_tokens: Vec<String>,
     index: usize,
     access: Option<(String, i64)>,
+    resting: HashMap<usize, i64>,
+}
+
+impl State {
+    fn is_resting(&self, index: usize) -> bool {
+        self.resting.get(&index).is_some_and(|until| *until > js::now_ms())
+    }
+
+    fn is_usable(&self, index: usize) -> bool {
+        !self.is_resting(index) && self.refresh_tokens.get(index).is_some_and(|token| !token.is_empty())
+    }
+
+    fn pick(&mut self) -> bool {
+        let count = self.refresh_tokens.len();
+        let usable = (0..count).map(|step| (self.index + step) % count).find(|index| self.is_usable(*index));
+        if let Some(index) = usable.filter(|index| *index != self.index) {
+            self.index = index;
+            self.access = None;
+        }
+        usable.is_some()
+    }
 }
 
 pub struct OAuth(Mutex<State>);
@@ -197,7 +220,7 @@ impl OAuth {
 
     pub async fn access_token(&self, app: &App) -> Option<String> {
         let mut state = self.0.lock().await;
-        if state.refresh_tokens.iter().all(String::is_empty) && state.refresh_tokens.len() <= 1 {
+        if !state.pick() {
             return None;
         }
         if let Some((token, until)) = &state.access
@@ -226,10 +249,30 @@ impl OAuth {
         }
     }
 
+    pub async fn rest(&self, app: &App, token: &str) {
+        let mut state = self.0.lock().await;
+        let index = state.index;
+        let Some(key) = state.refresh_tokens.get(index).map(|token| cache_key(token)) else { return };
+        let is_current = state.access.as_ref().is_some_and(|(known, _)| known == token)
+            || app.credentials.get(&key).is_some_and(|cached| cached == token);
+        if is_current && !state.is_resting(index) {
+            let (number, count, minutes) = (index + 1, state.refresh_tokens.len(), REST_MS / 60_000);
+            log!("warn", "OAuth", "YouTube limits login {number} of {count}. Resting it for {minutes} minutes.");
+            state.resting.insert(index, js::now_ms() + REST_MS);
+            state.access = None;
+        }
+    }
+
+    pub async fn is_limited(&self) -> bool {
+        let state = self.0.lock().await;
+        let mut logins = (0..state.refresh_tokens.len()).filter(|index| !state.refresh_tokens[*index].is_empty());
+        logins.clone().next().is_some() && logins.all(|index| state.is_resting(index))
+    }
+
     async fn renew(state: &mut State, app: &App) -> Option<String> {
         for _ in 0..state.refresh_tokens.len() {
             let current = state.refresh_tokens[state.index].clone();
-            if !current.is_empty() {
+            if state.is_usable(state.index) {
                 for _ in 0..ATTEMPTS {
                     if let Ok(reply) = refresh(app, &current).await
                         && !reply.failed()
@@ -281,6 +324,23 @@ mod tests {
         assert_eq!(login.access_token(&app).await.as_deref(), Some("old"));
         login.reject(&app, "old").await;
         assert_eq!(app.credentials.get(&cache_key("configured")), None);
+    }
+
+    #[tokio::test]
+    async fn a_limited_login_rests_and_the_next_one_takes_over() {
+        let app = testing::app();
+        for login in ["first", "second"] {
+            app.credentials.set(&cache_key(login), format!("{login} access").into(), 60_000);
+        }
+        let logins = OAuth::with_tokens(vec![String::from("first"), String::from("second")]);
+        assert_eq!(logins.access_token(&app).await.as_deref(), Some("first access"));
+        logins.rest(&app, "first access").await;
+        logins.rest(&app, "first access").await;
+        assert_eq!(logins.access_token(&app).await.as_deref(), Some("second access"));
+        assert!(!logins.is_limited().await);
+        logins.rest(&app, "second access").await;
+        assert_eq!(logins.access_token(&app).await, None);
+        assert!(logins.is_limited().await);
     }
 
     fn reply(status: u16, body: Value) -> Reply {

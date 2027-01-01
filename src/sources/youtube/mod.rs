@@ -35,6 +35,7 @@ use crate::net::{Call, Reply, parse_json};
 use crate::streams::StreamRequest;
 use crate::track::TrackInfo;
 
+const LIMITED: &str = "try again later";
 const API: &str = "https://youtubei.googleapis.com";
 const MUSIC: &str = "https://music.youtube.com";
 const HOUR: Duration = Duration::from_secs(60 * 60);
@@ -400,10 +401,16 @@ impl YouTube {
         let rejected = headers.iter().find_map(|(_, value)| value.strip_prefix("Bearer ")).map(str::to_owned);
         call.headers.extend(headers);
         let mut reply = app.net.request(&call).await?;
-        if reply.status == 401
+        let is_limited =
+            filled(js::at(&reply.body, "playabilityStatus.reason")).is_some_and(|why| why.contains(LIMITED));
+        if (reply.status == 401 || is_limited)
             && let Some(rejected) = rejected
         {
-            self.oauth.reject(app, &rejected).await;
+            if is_limited {
+                self.oauth.rest(app, &rejected).await;
+            } else {
+                self.oauth.reject(app, &rejected).await;
+            }
             if let Some(token) = self.oauth.access_token(app).await {
                 let call = unsigned.header("Authorization", format!("Bearer {token}"));
                 reply = app.net.request(&call).await?;
