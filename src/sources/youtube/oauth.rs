@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use tokio::sync::Mutex;
 
 use crate::app::App;
@@ -29,6 +30,11 @@ struct State {
 }
 
 pub struct OAuth(Mutex<State>);
+
+fn cache_key(refresh_token: &str) -> String {
+    let mark: String = Sha256::digest(refresh_token).iter().take(8).map(|byte| format!("{byte:02x}")).collect();
+    format!("{CACHE_KEY}:{mark}")
+}
 
 pub async fn refresh(app: &App, token: &str) -> Result<Reply, String> {
     let body = json!({
@@ -133,7 +139,6 @@ async fn acquire_refresh_token(app: &App) -> Result<String, String> {
 }
 
 async fn keep(app: &App, youtube: &YouTube, token: &str) {
-    app.credentials.remove(CACHE_KEY);
     app.credentials.set(SAVED_KEY, token.into(), 0);
     app.credentials.save();
     youtube.change_settings(Some(token), None).await;
@@ -200,8 +205,9 @@ impl OAuth {
         {
             return Some(token.clone());
         }
+        let current = state.refresh_tokens.get(state.index).map(|token| cache_key(token)).unwrap_or_default();
         if let Some(cached) =
-            app.credentials.get(CACHE_KEY).as_ref().and_then(Value::as_str).filter(|token| !token.is_empty())
+            app.credentials.get(&current).as_ref().and_then(Value::as_str).filter(|token| !token.is_empty())
         {
             return Some(cached.to_owned());
         }
@@ -213,8 +219,10 @@ impl OAuth {
         if state.access.as_ref().is_some_and(|(known, _)| known == token) {
             state.access = None;
         }
-        if app.credentials.get(CACHE_KEY).is_some_and(|cached| cached == token) {
-            app.credentials.remove(CACHE_KEY);
+        for key in state.refresh_tokens.iter().map(|token| cache_key(token)) {
+            if app.credentials.get(&key).is_some_and(|cached| cached == token) {
+                app.credentials.remove(&key);
+            }
         }
     }
 
@@ -230,7 +238,7 @@ impl OAuth {
                     {
                         let lifetime = (seconds * 1000.0) as i64 - EARLY_MS;
                         state.access = Some((token.to_owned(), js::now_ms() + lifetime));
-                        app.credentials.set(CACHE_KEY, token.into(), lifetime);
+                        app.credentials.set(&cache_key(&current), token.into(), lifetime);
                         return Some(token.to_owned());
                     }
                     tokio::time::sleep(Duration::from_secs(2)).await;
@@ -263,13 +271,16 @@ mod tests {
     #[tokio::test]
     async fn a_rejected_access_token_is_not_used_again() {
         let app = testing::app();
-        app.credentials.set(CACHE_KEY, "old".into(), 60_000);
+        app.credentials.set(&cache_key("configured"), "old".into(), 60_000);
         let login = OAuth::with_tokens(vec![String::from("configured")]);
         assert_eq!(login.access_token(&app).await.as_deref(), Some("old"));
         login.reject(&app, "another").await;
+        login.replace("new").await;
+        assert_eq!(app.credentials.get(&cache_key("new")), None);
+        login.replace("configured").await;
         assert_eq!(login.access_token(&app).await.as_deref(), Some("old"));
         login.reject(&app, "old").await;
-        assert_eq!(app.credentials.get(CACHE_KEY), None);
+        assert_eq!(app.credentials.get(&cache_key("configured")), None);
     }
 
     fn reply(status: u16, body: Value) -> Reply {

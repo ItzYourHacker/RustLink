@@ -3,6 +3,9 @@ use std::time::Instant;
 use super::*;
 use crate::sources::youtube::cipher::Scrambled;
 
+const REFUSED: &str = "URL pre-flight failed. Status: 403";
+const REFUSED_RETRIES: usize = 2;
+
 #[derive(Clone, Default)]
 struct Format {
     itag: Value,
@@ -545,12 +548,21 @@ impl YouTube {
                 .and_then(|failing| failing.get(&track.identifier).cloned())
                 .unwrap_or_default();
             let mut last_resort = None;
+            let mut refused = Vec::new();
             for name in order {
                 let Some(client) = find(&name) else { continue };
                 if failing.contains(client.key) {
                     log!("debug", "YouTube", "Skipping known failing client {name} for track {}", track.identifier);
                     continue;
                 }
+                match self.stream_with(app, client, track, want, &mut last_resort).await {
+                    Ok(result) => return Ok(result),
+                    Err(reason) if reason.contains(REFUSED) => refused.push(client),
+                    Err(_) => {}
+                }
+            }
+            for client in refused.repeat(REFUSED_RETRIES) {
+                log!("debug", "YouTube", "Asking client {} for another URL after a 403.", client.key);
                 if let Ok(result) = self.stream_with(app, client, track, want, &mut last_resort).await {
                     return Ok(result);
                 }
