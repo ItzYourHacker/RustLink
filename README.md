@@ -22,6 +22,8 @@ RustLink is a standalone audio server. It finds songs on more than 40 services a
 
 It speaks the Lavalink v4 protocol. If your bot already uses a Lavalink v4 client, you only change the address and the password.
 
+**[Read the documentation](https://rustlink.readthedocs.io)**
+
 - **Light.** About 25 MB of memory when idle and 100 MB with 50 songs playing. In our test, NodeLink used 11 times as much when idle. [See the benchmarks](#benchmarks)
 - **Best sound by default.** Audio is converted at the highest of its five quality settings. You can trade some of it for less CPU.
 - **One file, one process.** No Java or Node.js to install. It starts in under a tenth of a second.
