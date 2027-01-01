@@ -1,0 +1,16 @@
+[data-md-color-primary="custom"] {
+  --md-primary-fg-color: #1a1310;
+  --md-primary-fg-color--light: #1a1310;
+  --md-primary-fg-color--dark: #1a1310;
+  --md-primary-bg-color: #fff;
+  --md-typeset-a-color: #b8410f;
+}
+[data-md-color-accent="custom"] {
+  --md-accent-fg-color: #b8410f;
+}
+[data-md-color-scheme="slate"][data-md-color-primary="custom"] {
+  --md-typeset-a-color: #ff9166;
+}
+[data-md-color-scheme="slate"][data-md-color-accent="custom"] {
+  --md-accent-fg-color: #ff9166;
+}

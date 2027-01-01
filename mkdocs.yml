@@ -1,0 +1,79 @@
+site_name: RustLink
+site_description: Documentation for RustLink, an audio server for Discord bots and web apps.
+site_author: Kumar Manas
+site_url: !ENV [READTHEDOCS_CANONICAL_URL, "https://rustlink.readthedocs.io/en/latest/"]
+repo_url: https://github.com/ItzYourHacker/RustLink
+repo_name: ItzYourHacker/RustLink
+edit_uri: edit/main/docs/
+copyright: GPL-3.0 © 2026 <a href="https://manas.page">Kumar Manas</a>
+
+theme:
+  name: material
+  logo: assets/icon.svg
+  favicon: assets/icon.svg
+  font: false
+  features:
+    - content.action.edit
+    - content.code.copy
+    - navigation.footer
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+extra_css:
+  - assets/brand.css
+
+exclude_docs: |
+  requirements.txt
+
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      base_path: [.]
+      check_paths: true
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Install: install.md
+      - Connect your bot: bots.md
+      - Use it in a web app: web-apps.md
+  - Set up:
+      - Configuration: configuration.md
+      - YouTube login and cipher: youtube.md
+      - All settings: settings.md
+  - Reference:
+      - Sources and search: sources.md
+      - Filters: filters.md
+      - Lyrics: lyrics.md
+      - API: api.md
+      - Events: events.md
+      - Plugins: plugins.md
+  - Troubleshooting: troubleshooting.md
