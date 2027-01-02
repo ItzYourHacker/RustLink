@@ -1,0 +1,30 @@
+name: Client library report
+description: You tried a client library with RustLink
+title: "Client: "
+labels: [documentation]
+body:
+  - type: input
+    id: client
+    attributes:
+      label: Library and version
+      placeholder: lavalink-client 2.5.0
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: RustLink version
+      description: The answer of `GET /version`, or the commit you built.
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What worked
+      placeholder: Search, play, pause, seek, filters, resuming
+    validations:
+      required: true
+  - type: textarea
+    id: broken
+    attributes:
+      label: What didn't work

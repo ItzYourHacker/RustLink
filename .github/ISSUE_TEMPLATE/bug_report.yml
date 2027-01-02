@@ -1,0 +1,46 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [Troubleshooting](https://rustlink.readthedocs.io/en/latest/troubleshooting/) first. Report security problems [privately](https://github.com/ItzYourHacker/RustLink/security/advisories/new), not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: track
+    attributes:
+      label: Link or search that fails
+      description: If it is about one song or source.
+      placeholder: "ytmsearch:never gonna give you up"
+  - type: input
+    id: version
+    attributes:
+      label: RustLink version
+      description: The answer of `GET /version`, or the commit you built.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Ubuntu 24.04, x86_64, Docker
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Client library and version
+      placeholder: lavalink-client 2.5.0
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines around the problem
+      description: Remove passwords, tokens and cookies first.
+      render: text

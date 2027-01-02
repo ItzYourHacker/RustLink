@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://rustlink.readthedocs.io
+    about: Install, settings, API and troubleshooting
+  - name: Security problem
+    url: https://github.com/ItzYourHacker/RustLink/security/advisories/new
+    about: Report it privately, not in a public issue
